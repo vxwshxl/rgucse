@@ -12,6 +12,10 @@ type State = {
   /** Questions you said you can write from memory, keyed "subject:questionId". */
   known: Record<string, true>;
   sound: boolean;
+  /** 1-hour plan per subject: when the timer started, and topics ticked off. */
+  crash: Record<string, { startedAt: number | null; done: Record<string, true> }>;
+  startCrash: (subject: string, at: number | null) => void;
+  toggleCrashTopic: (subject: string, topic: string) => void;
   earnXp: (xp: number) => void;
   setKnown: (key: string, on: boolean, xp?: number) => void;
   setGoal: (g: number) => void;
@@ -40,6 +44,7 @@ const initial = {
   streak: { count: 0, last: "" },
   known: {} as Record<string, true>,
   sound: true,
+  crash: {} as State["crash"],
 };
 
 export const useProgress = create<State>()(
@@ -54,6 +59,16 @@ export const useProgress = create<State>()(
           else delete known[key];
           // XP only the first time a question is marked known.
           return on && !s.known[key] && xp ? { known, ...addXp(s, xp) } : { known };
+        }),
+      startCrash: (subject, at) => set((s) => ({ crash: { ...s.crash, [subject]: { done: s.crash[subject]?.done ?? {}, startedAt: at } } })),
+      toggleCrashTopic: (subject, topic) =>
+        set((s) => {
+          const cur = s.crash[subject] ?? { startedAt: null, done: {} };
+          const done = { ...cur.done };
+          const on = !done[topic];
+          if (on) done[topic] = true;
+          else delete done[topic];
+          return { crash: { ...s.crash, [subject]: { ...cur, done } }, ...(on ? addXp(s, 10) : {}) };
         }),
       setGoal: (goal) => set({ goal }),
       toggleSound: () => set((s) => ({ sound: !s.sound })),

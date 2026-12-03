@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, CalendarDays, Crown, FileText, Flame, House, Layers, Monitor, Moon, NotebookPen, Sun, Volume2, VolumeX, Zap } from "lucide-react";
+import { BookOpenCheck, CalendarDays, Timer, Crown, FileText, Flame, House, Layers, Monitor, Moon, NotebookPen, Sun, Volume2, VolumeX, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -13,6 +13,7 @@ import { Tooltip } from "./ui/tooltip";
 
 const navFor = (s: SubjectId) => [
   { href: `/${s}`, label: "Learn", short: "Learn", icon: House, exact: true },
+  { href: `/${s}/one-hour`, label: "1-hour plan", short: "1 hour", icon: Timer },
   { href: `/${s}/bank`, label: "Question bank", short: "Bank", icon: BookOpenCheck },
   { href: `/${s}/papers`, label: "Model papers", short: "Papers", icon: FileText },
   { href: `/${s}/recall`, label: "Recall", short: "Recall", icon: Layers },
@@ -110,7 +111,7 @@ export function Stats({ className, subject }: { className?: string; subject?: Su
 export function SubjectSwitcher({ current, className }: { current: SubjectId; className?: string }) {
   const path = usePathname();
   const seg = path.split("/")[2];
-  const section = seg && ["bank", "papers", "recall", "revise"].includes(seg) ? `/${seg}` : "";
+  const section = seg && ["one-hour", "bank", "papers", "recall", "revise"].includes(seg) ? `/${seg}` : "";
   const ready = subjects.filter((s) => s.ready);
   return (
     <nav aria-label="Switch subject" className={cn("grid gap-1 rounded-2xl border-2 border-border p-1", className)} style={{ gridTemplateColumns: `repeat(${Math.min(ready.length, 3)}, minmax(0, 1fr))` }}>
@@ -203,7 +204,7 @@ export function AppShell({ subject, children }: { subject: SubjectId; children: 
               href={href}
               aria-label={label}
               aria-current={active(href, exact) ? "page" : undefined}
-              className={cn("my-2 flex min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-bold text-secondary-fg", active(href, exact) && "bg-accent-subtle text-primary")}
+              className={cn("my-2 flex min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-bold text-secondary-fg", active(href, exact) && "bg-accent-subtle text-primary")}
             >
               <Icon className="size-6" />
               {short}

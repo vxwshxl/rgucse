@@ -1,12 +1,13 @@
 import { ArrowRight, Quote } from "lucide-react";
 import { Rich } from "./rich";
 import type { Answer } from "@/data/types";
+import { cn } from "@/lib/utils";
 
 /** An answer laid out the way it should go in the answer script: definition, points, diagram, conclusion. */
-export function AnswerView({ a }: { a: Answer }) {
+export function AnswerView({ a, compact }: { a: Answer; compact?: boolean }) {
   return (
-    <div className="flex flex-col gap-4 text-[15px] leading-relaxed">
-      <div className="rounded-xl border-l-4 border-(--ds-accent) bg-accent-subtle px-4 py-3">
+    <div className={cn("flex flex-col leading-relaxed", compact ? "gap-2.5 text-sm" : "gap-4 text-[15px]")}>
+      <div className={cn("rounded-xl border-l-4 border-(--ds-accent) bg-accent-subtle", compact ? "px-3 py-2" : "px-4 py-3")}>
         <p className="mb-1 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-primary">
           <Quote className="size-3.5" /> Definition
         </p>
@@ -37,7 +38,7 @@ export function AnswerView({ a }: { a: Answer }) {
       )}
 
       {a.points && (
-        <ol className="flex flex-col gap-2.5">
+        <ol className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2.5")}>
           {a.points.map(([h, t], i) => (
             <li key={h} className="flex gap-3">
               <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-primary text-xs font-extrabold text-primary-foreground">{i + 1}</span>

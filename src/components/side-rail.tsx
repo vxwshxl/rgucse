@@ -82,10 +82,10 @@ export function CountdownCard({ subject }: { subject: SubjectId }) {
           <CalendarClock className="size-5 text-primary" /> {S.short} exam · {examDay(S.date)}
         </h3>
         <p className="mb-3 mt-1 text-sm text-secondary-fg">
-          {days === null ? " " : days === 0 ? "It's today. Skim the revise sheet and go!" : days < 0 ? "Done. Good luck with the results!" : `${countdownLabel(days)}. Write one model paper end to end.`}
+          {days === null ? " " : days === 0 ? "It's today. Do the 1-hour plan and go!" : days < 0 ? "Done. Good luck with the results!" : `${countdownLabel(days)}. Write one model paper end to end.`}
         </p>
-        <ButtonLink href={days === 0 ? `/${subject}/revise` : `/${subject}/papers`} size="sm">
-          <FileText className="size-4" /> {days === 0 ? "Revise sheet" : "Model papers"}
+        <ButtonLink href={days === 0 ? `/${subject}/one-hour` : `/${subject}/papers`} size="sm">
+          <FileText className="size-4" /> {days === 0 ? "1-hour plan" : "Model papers"}
         </ButtonLink>
       </div>
     </div>

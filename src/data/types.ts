@@ -47,4 +47,6 @@ export type SubjectContent = {
   papers: Paper[];
   /** Marks scheme as given in class. */
   scheme: { total: number; time: string; rows: { label: string; calc: string; marks: number; note?: string }[] };
+  /** The 1-hour plan: per topic, the long answers to learn first (most likely to be asked). */
+  crash?: { must: Record<string, string[]> };
 };

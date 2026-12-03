@@ -1467,6 +1467,20 @@ const ids = (...x: string[]) => x;
 export const pom: SubjectContent = {
   topics,
   questions,
+  crash: {
+    must: {
+      planning: ["planning-5b", "planning-5a"],
+      theories: ["theories-5b", "theories-5a"],
+      recruitment: ["recruitment-5b", "recruitment-5a"],
+      controlling: ["controlling-5a", "controlling-5c"],
+      leadership: ["leadership-5a", "leadership-5c"],
+      authority: ["authority-5b", "authority-5a"],
+      communication: ["communication-5b", "communication-5a"],
+      training: ["training-5b", "training-5a"],
+      organising: ["organising-5a", "organising-5c"],
+      strategic: ["strategic-5a", "strategic-5b"],
+    },
+  },
   scheme: {
     total: 50,
     time: "As per university schedule",

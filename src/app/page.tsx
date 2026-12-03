@@ -48,10 +48,10 @@ export default function Home() {
             rguCSE turns the important topics from class into exam-ready answers, model papers and quick recall drills for the end of 5th semester.
           </p>
           <Link
-            href={`/${first.id}`}
+            href={`/${first.id}/one-hour`}
             className="ledge flex items-center gap-2 rounded-2xl border-2 border-primary bg-accent-subtle px-5 py-3 text-sm font-extrabold uppercase tracking-wide text-primary [--ledge:var(--ds-accent-ledge)]"
           >
-            <Rocket className="size-5" /> {first.short} exam? {first.questions.length} answers ready
+            <Rocket className="size-5" /> {first.short} exam? Everything in 1 hour
           </Link>
         </section>
 

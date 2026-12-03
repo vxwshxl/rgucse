@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       .filter((s) => s.ready)
       .flatMap((s) => [
         { url: abs(`/${s.id}`), lastModified: now, changeFrequency: "weekly" as const, priority: 0.9 },
-        ...["bank", "papers", "revise"].map((p) => ({ url: abs(`/${s.id}/${p}`), lastModified: now, changeFrequency: "weekly" as const, priority: 0.8 })),
+        ...["one-hour", "bank", "papers", "revise"].map((p) => ({ url: abs(`/${s.id}/${p}`), lastModified: now, changeFrequency: "weekly" as const, priority: 0.8 })),
         ...s.topics.map((t) => ({ url: abs(`/${s.id}/topic/${t.id}`), lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 })),
       ]),
   ];

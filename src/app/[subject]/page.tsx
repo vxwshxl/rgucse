@@ -1,4 +1,4 @@
-import { FileText, Layers } from "lucide-react";
+import { Layers, Timer } from "lucide-react";
 import { notFound } from "next/navigation";
 import { CountdownCard, SchemeCard, SideRail } from "@/components/side-rail";
 import { TopicPath } from "@/components/topic-path";
@@ -45,8 +45,8 @@ export default async function LearnPage({ params }: PageProps<"/[subject]">) {
             <h1 className="text-3xl font-extrabold">{S.name}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href={`/${id}/papers`} size="sm">
-              <FileText className="size-4" /> Model papers
+            <ButtonLink href={`/${id}/one-hour`} size="sm">
+              <Timer className="size-4" /> 1-hour plan
             </ButtonLink>
             <ButtonLink href={`/${id}/recall`} variant="secondary" size="sm">
               <Layers className="size-4" /> Recall
