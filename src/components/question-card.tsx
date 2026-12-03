@@ -21,6 +21,11 @@ export function MarksBadge({ marks }: { marks: 2 | 5 }) {
   );
 }
 
+/** Where the question sits in the teacher's question bank. */
+export function BankChip({ n }: { n: number }) {
+  return <span className="shrink-0 rounded-full border-2 border-(--ds-accent) px-2 py-px text-[11px] font-extrabold text-primary">Q-bank #{n}</span>;
+}
+
 export function KnownButton({ subject, q, className }: { subject: Subject; q: Question; className?: string }) {
   const key = qKey(subject.id, q.id);
   const mounted = useMounted();
@@ -71,6 +76,7 @@ export function QuestionCard({ subject, q, label, defaultOpen, showTopic, classN
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <MarksBadge marks={q.marks} />
+            {q.bank && <BankChip n={q.bank} />}
             {showTopic && topic && <span className="text-xs font-bold text-secondary-fg">{topic.title}</span>}
           </span>
         </span>

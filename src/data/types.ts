@@ -17,6 +17,8 @@ export type Answer = {
   /** A flow to draw as boxes and arrows. */
   flow?: string[];
   table?: { head: string[]; rows: string[][] };
+  /** An interactive diagram or animation (see components/viz). */
+  visual?: string;
   /** Closing line. */
   end?: string;
 };
@@ -27,6 +29,8 @@ export type Question = {
   marks: 2 | 5;
   q: string;
   a: Answer;
+  /** Its number in the teacher's question bank, when it comes from one. */
+  bank?: number;
 };
 
 export type Topic = { id: string; title: string; hue: Hue; blurb: string };

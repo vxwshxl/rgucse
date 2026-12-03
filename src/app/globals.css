@@ -45,6 +45,25 @@
     filter: brightness(1.06);
   }
 
+  /* Visuals: a dashed line that flows, a bus that streams, a line that draws itself. */
+  .flow-dash {
+    stroke-dasharray: 7 6;
+    animation: flow-dash 0.9s linear infinite;
+  }
+  .bus-stream {
+    background-image: repeating-linear-gradient(90deg, var(--ds-accent) 0 14px, var(--ds-accent-subtle) 14px 22px);
+    background-size: 22px 100%;
+    animation: bus-stream 1s linear infinite;
+  }
+  .draw-in {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw-in 1.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+  @keyframes flow-dash { to { stroke-dashoffset: -13; } }
+  @keyframes bus-stream { to { background-position: 22px 0; } }
+  @keyframes draw-in { to { stroke-dashoffset: 0; } }
+
   .card {
     background: var(--ds-bg-elevated);
     border: 2px solid var(--ds-border);

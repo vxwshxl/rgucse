@@ -1,5 +1,6 @@
 import { ArrowRight, Quote } from "lucide-react";
 import { Rich } from "./rich";
+import { Visual } from "./viz";
 import type { Answer } from "@/data/types";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,8 @@ export function AnswerView({ a, compact }: { a: Answer; compact?: boolean }) {
           <Rich text={a.intro} />
         </p>
       )}
+
+      {a.visual && <Visual id={a.visual} />}
 
       {a.flow && (
         <figure aria-label="Diagram">

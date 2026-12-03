@@ -1,7 +1,7 @@
-import Link from "next/link";
-import { FileText, Layers, ListChecks, NotebookPen, Rocket } from "lucide-react";
+import { FileText, Layers, ListChecks, NotebookPen } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Mascot } from "@/components/mascot";
+import { NextExamCta } from "@/components/next-exam-cta";
 import { SoundToggle, Stats, ThemeToggle } from "@/components/shell";
 import { SubjectCards } from "@/components/subject-cards";
 import { subjects } from "@/data/subjects";
@@ -15,7 +15,6 @@ const FEATURES = [
 ];
 
 export default function Home() {
-  const first = subjects.find((s) => s.ready)!;
   const structured = [
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: abs("/"), description: SITE.description, inLanguage: "en" },
     {
@@ -47,12 +46,7 @@ export default function Home() {
           <p className="max-w-xl text-lg text-secondary-fg">
             rguCSE turns the important topics from class into exam-ready answers, model papers and quick recall drills for the end of 5th semester.
           </p>
-          <Link
-            href={`/${first.id}/one-hour`}
-            className="ledge flex items-center gap-2 rounded-2xl border-2 border-primary bg-accent-subtle px-5 py-3 text-sm font-extrabold uppercase tracking-wide text-primary [--ledge:var(--ds-accent-ledge)]"
-          >
-            <Rocket className="size-5" /> {first.short} exam? Everything in 1 hour
-          </Link>
+          <NextExamCta />
         </section>
 
         <h2 className="mb-1 text-xs font-extrabold uppercase tracking-widest text-secondary-fg">End of 5th semester</h2>

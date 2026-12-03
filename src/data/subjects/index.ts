@@ -1,5 +1,6 @@
 // The END-of-5th-semester theory exams, in date order. Subjects without content show as "coming soon".
 import type { Hue, Question, SubjectContent, Topic } from "../types";
+import { os } from "./os";
 import { pom } from "./pom";
 
 export type SubjectId = "pom" | "os" | "ds" | "dc" | "pe" | "daa";
@@ -8,7 +9,7 @@ type Meta = { id: SubjectId; name: string; short: string; date: string; hue: Hue
 
 const META: Meta[] = [
   { id: "pom", name: "Principles of Management", short: "PoM", date: "2026-12-03", hue: "blue", content: pom },
-  { id: "os", name: "Operating System", short: "OS", date: "2026-12-04", hue: "purple" },
+  { id: "os", name: "Operating System", short: "OS", date: "2026-12-04", hue: "purple", content: os },
   { id: "ds", name: "Data Science", short: "DS", date: "2026-12-07", hue: "green" },
   { id: "dc", name: "Data Communication", short: "DC", date: "2026-12-09", hue: "teal" },
   { id: "pe", name: "Prompt Engineering", short: "PE", date: "2026-12-10", hue: "pink" },

@@ -18,6 +18,8 @@ export function Bank({ subject }: { subject: SubjectId }) {
   const [marks, setMarks] = useState<Marks>("all");
   const [q, setQ] = useState("");
   const [todo, setTodo] = useState(false);
+  const [qbOnly, setQbOnly] = useState(false);
+  const hasBank = S.questions.some((x) => x.bank);
   const [show, setShow] = useState(false);
   const known = useProgress((s) => s.known);
   const mounted = useMounted();
@@ -28,11 +30,12 @@ export function Bank({ subject }: { subject: SubjectId }) {
       if (topic !== "all" && x.topic !== topic) return false;
       if (marks !== "all" && String(x.marks) !== marks) return false;
       if (todo && mounted && known[qKey(subject, x.id)]) return false;
+      if (qbOnly && !x.bank) return false;
       if (!terms.length) return true;
-      const hay = plain(`${x.q} ${x.a.def} ${(x.a.points ?? []).map((p) => p[0]).join(" ")} ${S.topicById.get(x.topic)?.title}`).toLowerCase();
+      const hay = plain(`${x.bank ? `qb${x.bank} #${x.bank} ` : ""}${x.q} ${x.a.def} ${(x.a.points ?? []).map((p) => p[0]).join(" ")} ${S.topicById.get(x.topic)?.title}`).toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-  }, [S, topic, marks, q, todo, known, mounted, subject]);
+  }, [S, topic, marks, q, todo, qbOnly, known, mounted, subject]);
 
   const chip = (on: boolean) => cn("h-9 shrink-0 rounded-full border-2 border-border px-3 text-xs font-extrabold", on && "border-(--ds-accent) bg-accent-subtle text-primary");
 
@@ -42,7 +45,7 @@ export function Bank({ subject }: { subject: SubjectId }) {
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border-2 border-border bg-elevated px-3 focus-within:border-(--ds-accent)">
             <Search className="size-4 shrink-0 text-secondary-fg" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions, e.g. fayol, barriers, swot" aria-label="Search questions" className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-secondary-fg" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search questions, e.g. ${subject === "os" ? "deadlock, paging, raid" : "fayol, barriers, swot"}`} aria-label="Search questions" className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-secondary-fg" />
             {q && (
               <button onClick={() => setQ("")} aria-label="Clear search" className="text-secondary-fg">
                 <X className="size-4" />
@@ -71,6 +74,11 @@ export function Bank({ subject }: { subject: SubjectId }) {
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-auto text-xs font-extrabold text-secondary-fg">{items.length} questions</span>
+          {hasBank && (
+            <button onClick={() => setQbOnly((t) => !t)} aria-pressed={qbOnly} className={cn("flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-secondary-fg hover:bg-muted", qbOnly && "bg-accent-subtle text-primary")}>
+              Question bank only
+            </button>
+          )}
           <button onClick={() => setTodo((t) => !t)} aria-pressed={todo} className={cn("flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-secondary-fg hover:bg-muted", todo && "bg-accent-subtle text-primary")}>
             Not learnt yet
           </button>

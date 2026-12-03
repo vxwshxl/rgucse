@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnswerView } from "./answer";
 import { PrintButton } from "./print-button";
+import { BankChip } from "./question-card";
 import { Rich } from "./rich";
 import { useMounted } from "./shell";
 import { getSubject, type SubjectId } from "@/data/subjects";
@@ -14,7 +15,7 @@ import { useProgress } from "@/lib/store";
 import { cn, formatClock } from "@/lib/utils";
 
 const TOTAL_MIN = 60;
-const TOPIC_MIN = 5; // 10 topics × 5 min, then 10 min of definitions out loud
+const STUDY_MIN = 50; // shared equally by the topics, then 10 min of definitions out loud
 
 const EMPTY: { startedAt: number | null; done: Record<string, true> } = { startedAt: null, done: {} };
 
@@ -45,10 +46,11 @@ export function CrashCourse({ subject }: { subject: SubjectId }) {
   const done = mounted ? state.done : {};
   const doneCount = S.topics.filter((t) => done[t.id]).length;
   const now = useNow(startedAt !== null);
+  const topicMin = Math.round((STUDY_MIN / S.topics.length) * 2) / 2;
 
   const elapsedMs = startedAt && now ? Math.max(0, now - startedAt) : 0;
   const leftMs = TOTAL_MIN * 60_000 - elapsedMs;
-  const slot = Math.floor(elapsedMs / (TOPIC_MIN * 60_000));
+  const slot = Math.floor(elapsedMs / ((STUDY_MIN * 60_000) / S.topics.length));
   const nowLabel = !startedAt ? null : leftMs <= 0 ? "Time's up. Go write it!" : slot < S.topics.length ? `Now: ${slot + 1}. ${S.topics[slot]!.title}` : "Now: say every definition out loud";
 
   const tick = (topic: string) => {
@@ -70,7 +72,7 @@ export function CrashCourse({ subject }: { subject: SubjectId }) {
         1-hour plan <span className="text-primary">for 40+ / 50</span>
       </h1>
       <p className="mt-2 text-secondary-fg">
-        All {S.topics.length} important topics. For each one: the 2 long answers most likely to come, and every short definition. 5 minutes a topic, then 10 minutes saying the definitions out loud.
+        All {S.topics.length} important topics. For each one: the 2 long answers most likely to come, and every short definition. About {topicMin} minutes a topic, then 10 minutes saying the definitions out loud.
       </p>
 
       {/* Game plan */}
@@ -88,6 +90,11 @@ export function CrashCourse({ subject }: { subject: SubjectId }) {
           <li>
             <strong className="font-extrabold">Long answer (5 marks):</strong> underline the definition (write the author if you know it) → 1 intro line → 6–8 numbered points, each with a <u>heading</u> + 1–2 lines → draw the flow or table if there is one → 1-line conclusion. Headings are what the examiner scans for.
           </li>
+          {S.questions.some((q) => q.a.visual) && (
+            <li>
+              <strong className="font-extrabold">Numericals and diagrams:</strong> for scheduling, page replacement, disk scheduling and Banker&apos;s, write the given data, draw the Gantt chart / frame table / head path, then compute. Working earns marks even if the final number slips. Press play on each animation once, then draw it yourself from memory.
+            </li>
+          )}
           <li>
             <strong className="font-extrabold">In the hall:</strong> do Q1 first. Then pick the parts you recognise from this page. Give every long answer about the same time, and never leave one blank: definition + headings alone still earns 2–3 marks.
           </li>
@@ -154,7 +161,7 @@ export function CrashCourse({ subject }: { subject: SubjectId }) {
               <div className="flex items-center justify-between gap-3 px-5 py-3 text-white" style={{ background: `var(--ds-hue-${t.hue})` }}>
                 <div className="min-w-0">
                   <p className="text-[11px] font-extrabold uppercase tracking-widest opacity-90">
-                    Topic {i + 1} of {S.topics.length} · {TOPIC_MIN} min
+                    Topic {i + 1} of {S.topics.length} · {topicMin} min
                   </p>
                   <h2 id={`h-${t.id}`} className="text-xl font-extrabold leading-tight">
                     {t.title}
@@ -181,7 +188,7 @@ export function CrashCourse({ subject }: { subject: SubjectId }) {
                       <p className="flex items-start gap-2">
                         <span className="mt-0.5 shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold text-primary-foreground">5 marks{k === 0 ? " · top pick" : ""}</span>
                         <span className="font-extrabold leading-snug">
-                          <Rich text={q.q} />
+                          <Rich text={q.q} /> {q.bank && <BankChip n={q.bank} />}
                         </span>
                       </p>
                       <AnswerView a={q.a} compact />
