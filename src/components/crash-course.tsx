@@ -95,7 +95,7 @@ export function CrashCourse({ subject }: { subject: SubjectId }) {
       </section>
 
       {/* Timer + progress */}
-      <div className="print-hide sticky top-[108px] z-20 -mx-4 mt-6 border-b-2 border-border bg-background/95 px-4 py-3 backdrop-blur lg:top-0">
+      <div className="print-hide sticky top-[100px] z-20 -mx-4 mt-6 border-b-2 border-border bg-background/95 px-4 py-3 backdrop-blur lg:top-0">
         <div className="flex flex-wrap items-center gap-3">
           {startedAt ? (
             <>
