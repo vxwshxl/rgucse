@@ -21,6 +21,8 @@ export type Answer = {
   visual?: string;
   /** Closing line. */
   end?: string;
+  /** The whole 2-mark answer in under 50 words, for the all-answers page. */
+  short?: string;
 };
 
 export type Question = {

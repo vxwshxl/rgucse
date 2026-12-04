@@ -345,6 +345,7 @@ const questions: Question[] = [
     {
       def: CS_DEF,
       visual: "cs-structure",
+      short: "A **critical section** is the part of a process's code that **accesses shared data**, so only one process may run it at a time. A correct solution needs: **1. Mutual exclusion**, one process inside; **2. Progress**, entry is never postponed forever; **3. Bounded waiting**, no endless waiting.",
       list: [
         "**Mutual exclusion**: only one process at a time in its critical section.",
         "**Progress**: if no process is inside, only those wanting to enter take part in choosing who goes next, and the choice cannot be postponed forever.",
@@ -480,6 +481,7 @@ const questions: Question[] = [
     {
       def: "A **cache hit** occurs when the data the CPU asks for is **found in the cache**. A **cache miss** occurs when it is **not in the cache** and must be fetched from the slower main memory (and then copied into the cache).",
       visual: "cache",
+      short: "A **cache hit** is when the data the CPU needs is **found in the cache**. A **cache miss** is when it is **not in the cache**, so it is fetched from slower main memory and copied into the cache. **Hit ratio** = hits ÷ total accesses.",
       list: ["**Hit ratio** = hits ÷ (hits + misses); a high hit ratio (e.g. 95%) makes memory look almost as fast as the cache.", "**Miss penalty** = the extra time to bring the block from main memory. Types of miss: compulsory, capacity, conflict."],
     },
     1,
@@ -491,6 +493,7 @@ const questions: Question[] = [
     {
       def: "**Internal fragmentation** is unused memory **inside an allocated block** (the block is bigger than the request). **External fragmentation** is free memory **scattered in small holes between allocated blocks**, so a request cannot be met even though the total free space is enough.",
       visual: "partition",
+      short: "**Internal fragmentation** is unused space **inside an allocated block** that is bigger than the request (a 3 KB process in a 4 KB page wastes 1 KB). **External fragmentation** is enough total free memory **scattered in small holes**, so a request cannot fit; cured by compaction or paging.",
       list: ["Internal: occurs in **fixed partitioning and paging**; e.g. a 3 KB process in a 4 KB block wastes 1 KB.", "External: occurs in **variable partitioning and segmentation**; cured by **compaction** or paging."],
     },
     5,
@@ -582,6 +585,7 @@ const questions: Question[] = [
     {
       def: "Paging is a memory-management scheme in which **logical memory is divided into fixed-size pages and physical memory into frames of the same size**. Any page can go into any free frame, so a process's memory need not be contiguous.",
       visual: "paging",
+      short: "**Paging** divides **logical memory into fixed-size pages** and **physical memory into frames** of the same size; a **page table** maps each page to a frame. It is needed because it **removes external fragmentation** and compaction, lets a process use non-contiguous memory, and supports virtual memory.",
       list: ["**Why it is needed:** it **removes external fragmentation** and the need for compaction, and makes swapping and virtual memory easy.", "A **page table** maps each page number to a frame number."],
     },
     31,
@@ -828,6 +832,7 @@ const questions: Question[] = [
     {
       def: RAID_DEF,
       visual: "raid",
+      short: "**RAID** (Redundant Array of Independent Disks) combines **several disks into one logical unit** for speed and/or reliability. Two levels: **RAID 0**, striping blocks across disks, fast but no redundancy; **RAID 1**, mirroring every block onto two disks, so data survives a disk failure.",
       list: ["**RAID 0**: block striping without redundancy (fast, but no fault tolerance).", "**RAID 1**: mirroring, every block written to two disks. (Others: RAID 5 = striping with distributed parity, RAID 6, RAID 10.)"],
     },
     4,

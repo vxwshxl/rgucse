@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, CalendarDays, Timer, Crown, FileText, Flame, House, Layers, Monitor, Moon, NotebookPen, Sun, Volume2, VolumeX, Zap } from "lucide-react";
+import { BookOpenCheck, CalendarDays, Timer, Crown, FileText, Flame, House, Layers, Monitor, Moon, NotebookPen, ScrollText, Sun, Volume2, VolumeX, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -15,6 +15,7 @@ const navFor = (s: SubjectId) => [
   { href: `/${s}`, label: "Learn", short: "Learn", icon: House, exact: true },
   { href: `/${s}/one-hour`, label: "1-hour plan", short: "1 hour", icon: Timer },
   { href: `/${s}/bank`, label: "Question bank", short: "Bank", icon: BookOpenCheck },
+  { href: `/${s}/answers`, label: "All answers", short: "Answers", icon: ScrollText },
   { href: `/${s}/papers`, label: "Model papers", short: "Papers", icon: FileText },
   { href: `/${s}/recall`, label: "Recall", short: "Recall", icon: Layers },
   { href: `/${s}/revise`, label: "Revise sheet", short: "Revise", icon: NotebookPen },
@@ -111,7 +112,7 @@ export function Stats({ className, subject }: { className?: string; subject?: Su
 export function SubjectSwitcher({ current, className }: { current: SubjectId; className?: string }) {
   const path = usePathname();
   const seg = path.split("/")[2];
-  const section = seg && ["one-hour", "bank", "papers", "recall", "revise"].includes(seg) ? `/${seg}` : "";
+  const section = seg && ["one-hour", "bank", "answers", "papers", "recall", "revise"].includes(seg) ? `/${seg}` : "";
   const ready = subjects.filter((s) => s.ready);
   return (
     <nav aria-label="Switch subject" className={cn("grid gap-1 rounded-2xl border-2 border-border p-1", className)} style={{ gridTemplateColumns: `repeat(${Math.min(ready.length, 3)}, minmax(0, 1fr))` }}>
