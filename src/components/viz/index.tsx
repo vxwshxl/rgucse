@@ -1,5 +1,37 @@
 "use client";
 
+import {
+  Apps,
+  BoxIqr,
+  Causation,
+  Confusion,
+  CorrScatter,
+  CovCorr,
+  Dashboard,
+  DataKinds,
+  DTree,
+  EdaCharts,
+  Encoding,
+  Heatmap,
+  Imbalance,
+  LinReg,
+  LOAN_SAMPLES,
+  LOAN_TREE,
+  Missing,
+  OutlierEffect,
+  PrepKinds,
+  RegVsClass,
+  Rmse,
+  ScaleWhy,
+  Scaling,
+  Sigmoid,
+  SPAM_SAMPLES,
+  SPAM_TREE,
+  SupUnsup,
+  TestPicker,
+  ToolsMap,
+  TreeVsLine,
+} from "./ds";
 import { ContextSwitch, Multiprog, Organisation, OsLayers, ProcessStates, SysCall, Threads } from "./basics";
 import { Access, AllocMethods, Buffering, Dirs, FileAttrs, Formatting, FreeSpace, RaidLevels } from "./files";
 import { FlowSteps } from "./kit";
@@ -113,6 +145,105 @@ const VISUALS: Record<string, () => React.ReactNode> = {
   raid: () => <RaidLevels />,
   buffering: () => <Buffering />,
   formatting: () => <Formatting />,
+
+  /* ---------------------------------------------------------------- Data Science */
+  lifecycle: () => (
+    <FlowSteps
+      title="Data science project lifecycle (iterative)"
+      hint="Evaluation often sends the team back to data collection or preparation: the cycle repeats until the result is good enough to use."
+      steps={[
+        { t: "Problem definition", d: "Turn the business goal into a measurable question, e.g. 'Which customers will leave next month?' Fix the target and the success metric." },
+        { t: "Data acquisition", d: "Collect data from databases (SQL), CSV/Excel files, APIs, web scraping, sensors or surveys." },
+        { t: "Data preparation", d: "Clean: missing values, duplicates, wrong types, outliers; encode categories and scale numbers. Often 60–80 % of the time." },
+        { t: "Exploratory analysis", d: "Statistics and plots (histogram, box plot, scatter, heatmap) to find patterns, relationships and problems." },
+        { t: "Modelling", d: "Train models on a training set: regression for numbers, classification for classes, clustering for groups." },
+        { t: "Evaluation", d: "Test on unseen data with accuracy, precision, recall, F1 or RMSE; compare models, go back if needed." },
+        { t: "Communication & deployment", d: "Present findings with dashboards and reports; deploy the model and monitor it." },
+      ]}
+    />
+  ),
+  tools: () => <ToolsMap />,
+  "data-types": () => <DataKinds />,
+  "scale-why": () => <ScaleWhy />,
+  minmax: () => <Scaling values={[10, 20, 30, 40]} mode="minmax" />,
+  zscore: () => <Scaling values={[10, 20, 30]} mode="z" mu={20} sd={10} />,
+  encoding: () => <Encoding />,
+  missing: () => <Missing />,
+  iqr: () => <BoxIqr values={[10, 12, 13, 14, 15, 16, 18, 40]} />,
+  "outlier-effect": () => <OutlierEffect />,
+  pipeline: () => (
+    <FlowSteps
+      title="Preprocessing in a logical order"
+      hint="Outliers before imputation and scaling (they distort the mean and min/max); impute before encoding; split before fitting the scaler (no leakage)."
+      steps={[
+        { t: "Inspect", d: "info(), describe(), isnull().sum(), box plots: know the types, blanks and ranges before changing anything." },
+        { t: "Outliers", d: "Find with the IQR rule or |z| > 3; correct, cap or remove. Done early so they don't distort the mean or min/max." },
+        { t: "Missing values", d: "Impute numbers with the median/mean, categories with the mode (or 'Unknown'); drop rows only if very few." },
+        { t: "Encode", d: "One-hot for nominal categories (City), label/ordinal for ordered ones (Low < Medium < High)." },
+        { t: "Split", d: "Train/test split (e.g. 80:20) before fitting the scaler, so the test set stays truly unseen." },
+        { t: "Scale", d: "Min–Max or z-score on numeric columns, fitted on training data only; one-hot columns need no scaling." },
+        { t: "Model", d: "The clean, numeric, comparable features are ready for training." },
+      ]}
+    />
+  ),
+  "prep-kinds": () => <PrepKinds />,
+  correlation: () => <CorrScatter />,
+  "cov-corr": () => <CovCorr />,
+  heatmap: () => (
+    <Heatmap
+      labels={["P", "Q", "R"]}
+      m={[
+        [1, 0.92, 0.08],
+        [0.92, 1, 0.1],
+        [0.08, 0.1, 1],
+      ]}
+    />
+  ),
+  causation: () => <Causation />,
+  "test-picker": () => <TestPicker />,
+  "eda-charts": () => <EdaCharts />,
+  "eda-steps": () => (
+    <FlowSteps
+      vertical
+      title="A practical EDA procedure"
+      steps={[
+        { t: "Understand the structure", d: "Shape, head(), column meanings, data types (info()); identify the target variable." },
+        { t: "Check data quality", d: "Missing values (isnull().sum()), duplicates, wrong types, inconsistent labels ('M' vs 'Male'), impossible values." },
+        { t: "Summary statistics", d: "describe(): mean, median, SD, min, max, quartiles; value_counts() for categories and class balance." },
+        { t: "Distributions", d: "Histograms / density plots for numeric columns (skewness), bar charts for categorical ones." },
+        { t: "Unusual observations", d: "Box plots, IQR rule, z-scores; decide whether each outlier is an error or genuine." },
+        { t: "Relationships", d: "Scatter and pair plots, correlation heatmap, grouped box plots / cross-tabs against the target." },
+        { t: "Summarise findings", d: "Write down insights, data problems and next steps for cleaning, features and modelling." },
+      ]}
+    />
+  ),
+  "sup-unsup": () => <SupUnsup />,
+  "reg-vs-class": () => <RegVsClass />,
+  linreg: () => <LinReg />,
+  sigmoid: () => <Sigmoid />,
+  "dtree-loan": () => <DTree title="Decision tree: loan approval" tree={LOAN_TREE} samples={LOAN_SAMPLES} hint="Each split divides the applicants into purer groups (counts under each node). A new applicant follows the branches matching their values down to a leaf." />,
+  "dtree-spam": () => <DTree title="Decision tree: spam or legitimate?" tree={SPAM_TREE} samples={SPAM_SAMPLES} hint="The root uses the attribute with the highest information gain. Each e-mail answers one test per level until a leaf gives its class." />,
+  "tree-vs-line": () => <TreeVsLine />,
+  "confusion-38": () => <Confusion tp={80} fp={15} fn={10} />,
+  "confusion-39": () => <Confusion tp={8} fp={10} fn={2} tn={80} pos="Ill" neg="Healthy" />,
+  imbalance: () => <Imbalance />,
+  rmse: () => <Rmse />,
+  apps: () => <Apps />,
+  dashboard: () => <Dashboard />,
+  "student-workflow": () => (
+    <FlowSteps
+      title="Student-performance workflow"
+      steps={[
+        { t: "Define", d: "Predict 'at risk' (likely to score < 40 %): a classification problem; success = high recall." },
+        { t: "Collect", d: "ERP/LMS data: attendance, internal marks, assignments, previous GPA, LMS logins, past results (labels)." },
+        { t: "Prepare", d: "Impute missing marks, fix inconsistencies, treat outliers, one-hot encode branch/hostel, scale numbers, train/test split." },
+        { t: "Explore", d: "Histograms, box plots by attendance band, scatter of attendance vs marks, correlation heatmap." },
+        { t: "Model", d: "Logistic regression and a decision tree (readable rules like 'attendance < 65 % and internal < 12 → at risk')." },
+        { t: "Evaluate", d: "Confusion matrix, precision, recall, F1 (not accuracy alone: at-risk students are a minority)." },
+        { t: "Act", d: "Dashboard for teachers, mentoring and remedial classes; retrain every semester." },
+      ]}
+    />
+  ),
 };
 
 export const hasVisual = (id: string) => id in VISUALS;
