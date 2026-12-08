@@ -32,6 +32,10 @@ import {
   ToolsMap,
   TreeVsLine,
 } from "./ds";
+import { Arq, Checksum, Crc, ErrorParity, FecCodes, HammingCode, HammingDist, Hdlc, Huffman, InfoCurve } from "./dc-code";
+import { AnalogMod, DigitalMod, Fdm, LineCoding, PulseMod, Spread, Tdm } from "./dc-mod";
+import { DatagramVc, DcModel, Devices, DuplexModes, NetAreas, Osi, SerialParallel, Switching, SyncAsync, TcpIp, Topology, WanTech } from "./dc-net";
+import { AnalogDigital, Attenuation, Capacity, DigitalSignal, Fourier, GuidedMedia, Impairments, Microwave, Propagation, SignalKinds, SineWave, SystemProps, TimeFreq } from "./dc-signal";
 import { ContextSwitch, Multiprog, Organisation, OsLayers, ProcessStates, SysCall, Threads } from "./basics";
 import { Access, AllocMethods, Buffering, Dirs, FileAttrs, Formatting, FreeSpace, RaidLevels } from "./files";
 import { FlowSteps } from "./kit";
@@ -244,6 +248,50 @@ const VISUALS: Record<string, () => React.ReactNode> = {
       ]}
     />
   ),
+  /* ---------------------------------------------------------------- Data Communication */
+  "dc-model": () => <DcModel />,
+  topology: () => <Topology />,
+  devices: () => <Devices />,
+  "net-areas": () => <NetAreas />,
+  osi: () => <Osi />,
+  tcpip: () => <TcpIp />,
+  duplex: () => <DuplexModes />,
+  "sync-async": () => <SyncAsync />,
+  "serial-parallel": () => <SerialParallel />,
+  sine: () => <SineWave />,
+  "bw-5": () => <TimeFreq title="Bandwidth of a composite signal: 100–900 Hz" comps={[100, 300, 500, 700, 900].map((f) => ({ f, a: 10 }))} />,
+  "time-freq": () => <TimeFreq comps={[{ f: 1, a: 4 }, { f: 3, a: 4 / 3 }, { f: 5, a: 0.8 }]} />,
+  "digital-signal": () => <DigitalSignal />,
+  "analog-digital": () => <AnalogDigital />,
+  attenuation: () => <Attenuation />,
+  impairments: () => <Impairments />,
+  capacity: () => <Capacity />,
+  "signal-kinds": () => <SignalKinds />,
+  "system-props": () => <SystemProps />,
+  fourier: () => <Fourier />,
+  guided: () => <GuidedMedia />,
+  microwave: () => <Microwave />,
+  propagation: () => <Propagation />,
+  "line-coding": () => <LineCoding />,
+  "analog-mod": () => <AnalogMod />,
+  "pulse-mod": () => <PulseMod />,
+  "digital-mod": () => <DigitalMod />,
+  fdm: () => <Fdm />,
+  tdm: () => <Tdm />,
+  spread: () => <Spread />,
+  switching: () => <Switching />,
+  "datagram-vc": () => <DatagramVc />,
+  "wan-tech": () => <WanTech />,
+  info: () => <InfoCurve />,
+  huffman: () => <Huffman />,
+  "hamming-dist": () => <HammingDist />,
+  "error-parity": () => <ErrorParity />,
+  crc: () => <Crc />,
+  checksum: () => <Checksum />,
+  hamming: () => <HammingCode />,
+  "fec-codes": () => <FecCodes />,
+  arq: () => <Arq />,
+  hdlc: () => <Hdlc />,
 };
 
 export const hasVisual = (id: string) => id in VISUALS;
