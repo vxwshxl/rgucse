@@ -39,6 +39,8 @@ import { AnalogDigital, Attenuation, Capacity, DigitalSignal, Fourier, GuidedMed
 import { ContextSwitch, Multiprog, Organisation, OsLayers, ProcessStates, SysCall, Threads } from "./basics";
 import { Access, AllocMethods, Buffering, Dirs, FileAttrs, Formatting, FreeSpace, RaidLevels } from "./files";
 import { FlowSteps } from "./kit";
+import { AiTypes, GenVsTrad, Sampling, SelfAttention, SeqVsParallel, Tokens, TransformerArch } from "./pe-model";
+import { CONTEXT_VARIANTS, Compare, Conversation, Cot, FewShot, HalluDetect, Hallucination, Injection, INSTR_CTX_VARIANTS, PromptBuilder, React_, ResponsibleAi, ROLE_VARIANTS, SelfConsistency, Tot } from "./pe-prompt";
 import { Cache, Hierarchy, Paging, Partition, SegVsPage, Thrashing } from "./memory";
 import { Bankers, DiskSched, Fit, PageReplace, Scheduler } from "./sims";
 import { CsStructure, ProducerConsumer, Race, Rag, Semaphore } from "./sync";
@@ -292,6 +294,87 @@ const VISUALS: Record<string, () => React.ReactNode> = {
   "fec-codes": () => <FecCodes />,
   arq: () => <Arq />,
   hdlc: () => <Hdlc />,
+  /* ---------------------------------------------------------------- Prompt Engineering */
+  "pe-ai-types": () => <AiTypes />,
+  "pe-gen-vs-trad": () => <GenVsTrad />,
+  "pe-llm-evolution": () => (
+    <FlowSteps
+      vertical
+      title="Evolution of language models → LLMs"
+      steps={[
+        { t: "Rule-based NLP (1950s–80s)", d: "Hand-written grammar rules and patterns (e.g. ELIZA). Brittle, hard to scale, poor with ambiguity." },
+        { t: "Statistical NLP (1990s–2000s)", d: "Probabilities learned from text: n-gram models predict the next word from the previous n − 1 words. Better, but short memory and sparse data." },
+        { t: "Word embeddings (2013–14)", d: "Word2Vec and GloVe turn words into dense vectors so similar words are close: king − man + woman ≈ queen." },
+        { t: "RNN / LSTM (2014–17)", d: "Neural networks read text word by word with a hidden state (seq2seq translation). Sequential, slow to train, forget long-range context." },
+        { t: "Transformer (2017)", d: "“Attention Is All You Need”: self-attention replaces recurrence. Fully parallel, captures long-range links: the foundation of every modern LLM." },
+        { t: "Large pre-trained models (2018–20)", d: "BERT, GPT-2, GPT-3: pre-train on huge text with self-supervision, then fine-tune or prompt. Scale (data + parameters) unlocks few-shot learning." },
+        { t: "Instruction-tuned chat models (2022–)", d: "Instruction tuning + RLHF make models follow natural-language instructions and converse (ChatGPT, Claude, Gemini, Llama-chat)." },
+        { t: "Multimodal & agentic LLMs (2023–)", d: "Text + image + audio + video + code in one model; tool use, long context windows, reasoning and agents." },
+      ]}
+    />
+  ),
+  "pe-rnn-vs-tf": () => <SeqVsParallel />,
+  "pe-transformer": () => <TransformerArch />,
+  "pe-attention": () => <SelfAttention />,
+  "pe-tokens": () => <Tokens />,
+  "pe-temperature": () => <Sampling mode="temp" />,
+  "pe-top-p": () => <Sampling mode="topp" />,
+  "pe-temp-vs-top-p": () => <Sampling mode="both" />,
+  "pe-builder": () => <PromptBuilder />,
+  "pe-context": () => <Compare title="Same question, with and without context" hint="Context = background facts, audience, purpose, prior knowledge, data and constraints. It narrows the space of possible answers to the ones that fit your situation." variants={CONTEXT_VARIANTS} />,
+  "pe-instr-ctx": () => <Compare title="Instruction prompt vs contextual prompt" hint="An instruction prompt is a direct command (Summarise / Classify / Translate…). A contextual prompt adds background before (or around) the task. Most real prompts combine both." variants={INSTR_CTX_VARIANTS} />,
+  "pe-role": () => <Compare title="Role-based prompting: one topic, four roles" hint="“Act as a …” / “You are a …” sets the persona: tone, vocabulary, depth, format and even behaviour (explaining vs asking). The role changes how the model answers, not what it knows, so facts still need checking." variants={ROLE_VARIANTS} />,
+  "pe-conversation": () => <Conversation />,
+  "pe-few-shot": () => <FewShot />,
+  "pe-cot": () => <Cot />,
+  "pe-self-consistency": () => <SelfConsistency />,
+  "pe-tot": () => <Tot />,
+  "pe-chain": () => (
+    <FlowSteps
+      title="Prompt chaining: one big task → a chain of small prompts"
+      steps={[
+        { t: "Objectives", d: "Prompt 1: “List the research objectives for a study on X.” Output → input of the next prompt." },
+        { t: "Outline", d: "Prompt 2: “Using these objectives, write a section outline.”" },
+        { t: "Methodology", d: "Prompt 3: “Write the methodology section for this outline.”" },
+        { t: "Results", d: "Prompt 4: “Write the results discussion using this data.”" },
+        { t: "Review", d: "Prompt 5: “Review the full draft for gaps and contradictions.”" },
+        { t: "Format check", d: "Prompt 6: “Check consistency, citations and formatting.” Each step can be checked and fixed on its own: better control, easier debugging." },
+      ]}
+    />
+  ),
+  "pe-react": () => <React_ />,
+  "pe-agent": () => (
+    <FlowSteps
+      vertical
+      title="AI agent: an LLM with tools, memory and a loop"
+      steps={[
+        { t: "User goal", d: "“Book the cheapest train from Guwahati to Kokrajhar for Friday and add it to my calendar.”" },
+        { t: "AI model (brain)", d: "The LLM understands the goal, using the system prompt, memory of earlier steps and the available tool descriptions." },
+        { t: "Planning", d: "Breaks the goal into steps: search trains → compare fares → book → add to calendar (ReAct-style thoughts)." },
+        { t: "Tool selection", d: "Chooses the right tool for the step: train-search API, payment API, calendar API, web search, code runner." },
+        { t: "Tool execution", d: "The application (not the model) runs the tool call with least-privilege permissions; risky actions like payment ask the human first." },
+        { t: "Observation", d: "Results (train list, booking ID) come back and are added to the context / memory." },
+        { t: "Evaluation", d: "The model checks: is the goal met? If not, loop back to planning with the new information." },
+        { t: "Final result", d: "Reports back: “Booked train 15xxx, Friday 7:10 am, ₹215; added to your calendar.”" },
+      ]}
+    />
+  ),
+  "pe-hallucination": () => <Hallucination />,
+  "pe-hallu-detect": () => <HalluDetect />,
+  "pe-rag": () => (
+    <FlowSteps
+      title="RAG: retrieval-augmented generation (grounding the answer)"
+      steps={[
+        { t: "Question", d: "User asks: “What is the attendance rule for end-semester exams?”" },
+        { t: "Retrieve", d: "The question is embedded and the most relevant passages are fetched from a trusted store (university handbook, PDFs) by vector search." },
+        { t: "Augment prompt", d: "The passages are inserted into the prompt as context: “Answer ONLY from the context below. If it isn't there, say ‘Not available in the document.’”" },
+        { t: "Generate", d: "The LLM writes the answer from the supplied text, citing the passage it used." },
+        { t: "Verify", d: "Citations let the user (or an automated check) confirm each claim against the source: fewer hallucinations, up-to-date knowledge without retraining." },
+      ]}
+    />
+  ),
+  "pe-injection": () => <Injection />,
+  "pe-responsible": () => <ResponsibleAi />,
 };
 
 export const hasVisual = (id: string) => id in VISUALS;

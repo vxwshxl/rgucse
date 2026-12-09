@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 
 type Marks = "all" | "2" | "5";
 
+const SEARCH_EG: Partial<Record<SubjectId, string>> = { os: "deadlock, paging, raid", ds: "regression, outliers, eda", dc: "osi, crc, hamming", pe: "temperature, react, hallucination" };
+
 export function Bank({ subject }: { subject: SubjectId }) {
   const S = getSubject(subject)!;
   const [topic, setTopic] = useState("all");
@@ -45,7 +47,7 @@ export function Bank({ subject }: { subject: SubjectId }) {
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border-2 border-border bg-elevated px-3 focus-within:border-(--ds-accent)">
             <Search className="size-4 shrink-0 text-secondary-fg" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search questions, e.g. ${subject === "os" ? "deadlock, paging, raid" : "fayol, barriers, swot"}`} aria-label="Search questions" className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-secondary-fg" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search questions, e.g. ${SEARCH_EG[subject] ?? "fayol, barriers, swot"}`} aria-label="Search questions" className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-secondary-fg" />
             {q && (
               <button onClick={() => setQ("")} aria-label="Clear search" className="text-secondary-fg">
                 <X className="size-4" />

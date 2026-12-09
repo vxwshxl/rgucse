@@ -3,6 +3,7 @@ import type { Hue, Question, SubjectContent, Topic } from "../types";
 import { dc } from "./dc";
 import { ds } from "./ds";
 import { os } from "./os";
+import { pe } from "./pe";
 import { pom } from "./pom";
 
 export type SubjectId = "pom" | "os" | "ds" | "dc" | "pe" | "daa";
@@ -14,7 +15,7 @@ const META: Meta[] = [
   { id: "os", name: "Operating System", short: "OS", date: "2026-12-04", hue: "purple", content: os },
   { id: "ds", name: "Data Science", short: "DS", date: "2026-12-07", hue: "green", content: ds },
   { id: "dc", name: "Data Communication", short: "DC", date: "2026-12-09", hue: "teal", content: dc },
-  { id: "pe", name: "Prompt Engineering", short: "PE", date: "2026-12-10", hue: "pink" },
+  { id: "pe", name: "Prompt Engineering", short: "PE", date: "2026-12-10", hue: "pink", content: pe },
   { id: "daa", name: "Design & Analysis of Algorithm", short: "DAA", date: "2026-12-11", hue: "orange" },
 ];
 
