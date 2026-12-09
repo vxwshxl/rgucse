@@ -3,6 +3,8 @@
 // Q1–25 are the teacher's 25 sample questions, in order (5 marks each).
 // Q26–40 are 2-mark practice questions (definition + 2–3 points) and Q41–45 are extra 5-mark questions on the rest
 // of the notes (Tree-of-Thought, RAG, prompt injection, responsible AI, agents).
+// Q46–51 are 5-mark answers for the board's important topics not covered above (zero/few-shot + CoT,
+// ReAct + self-consistency + ToT, multimodal prompting, AI-assisted coding, agents + prompt APIs, evaluation + HITL).
 // Every answer has a visual (see components/viz/pe-model.tsx and pe-prompt.tsx).
 import type { Answer, Question, SubjectContent, Topic } from "../types";
 
@@ -17,6 +19,7 @@ const topics: Topic[] = [
   { id: "react", title: "ReAct & AI Agents", hue: "purple", blurb: "Reason + Act, tools, agent architecture" },
   { id: "halluc", title: "Hallucination", hue: "red", blurb: "Why LLMs hallucinate, detection and mitigation (RAG)" },
   { id: "safety", title: "Safety & Responsible AI", hue: "pink", blurb: "Prompt injection, defences, ethics, bias, privacy" },
+  { id: "apps", title: "Multimodal, Coding & Evaluation", hue: "blue", blurb: "Image, audio and video prompts, AI-assisted coding, benchmarking, human-in-the-loop" },
 ];
 
 const S = (bank: number, topic: string, q: string, a: Answer): Question => ({ id: `qb${bank}`, topic, marks: 2, q, a, bank });
@@ -729,6 +732,129 @@ const questions: Question[] = [
     ],
     end: "An AI agent is an LLM that can plan, use tools, remember and check its own progress. This turns language models from answer generators into systems that get real tasks done.",
   }),
+
+  /* ================================================================ BOARD TOPICS 46–51 (5 marks) */
+  L(46, "techniques", "Explain Zero-shot, Few-shot and Chain-of-Thought prompting with suitable examples.", {
+    def: "**Zero-shot prompting** gives the model a task **with no examples**; **few-shot prompting** gives **a few solved input → output examples** before the new input; **Chain-of-Thought (CoT) prompting** makes the model **write its intermediate reasoning steps before the final answer**.",
+    intro: "All three are in-context techniques: the model is not retrained, only the prompt changes. They differ in how much the prompt shows the model: nothing (zero-shot), the pattern (few-shot) or the reasoning (CoT).",
+    visual: "pe-few-shot",
+    points: [
+      ["Zero-shot prompting", "Relies only on what the model learned in pre-training and instruction tuning. *Example: “Classify the sentiment of this review as Positive, Negative or Neutral: ‘The battery dies in two hours.’” → Negative.* Quick and cheap; works for common, well-defined tasks."],
+      ["Few-shot prompting", "Shows **one or more solved examples** so the model copies the task, labels and format (in-context learning). *Example: “‘Great food!’ → Positive · ‘Cold and late.’ → Negative · ‘It was okay.’ → Neutral · ‘The staff were rude.’ → ?”* → Negative. Best when the format or labels are specific."],
+      ["Chain-of-Thought prompting", "Adds reasoning steps for multi-step problems. **Few-shot CoT** gives worked examples with steps; **zero-shot CoT** just adds **“Let's think step by step.”** *Example: 10 apples − 2 − 2 = 6; 6 + 5 = 11; 11 − 1 = **10**.* Without CoT the model often answers 11."],
+      ["When to use which", "Zero-shot first for simple tasks; few-shot when the output must follow a pattern; CoT for arithmetic, logic, planning and any problem with several steps."],
+      ["Limitations", "Zero-shot can misread the task; few-shot needs good, balanced examples (bad examples teach bad patterns) and uses more tokens; CoT is longer and slower, and its steps can still contain errors."],
+    ],
+    table: {
+      head: ["Basis", "Zero-shot", "Few-shot", "Chain-of-Thought"],
+      rows: [
+        ["Examples in prompt", "None", "A few input → output pairs", "Steps shown or asked for"],
+        ["Teaches the model", "Only the instruction", "Task, labels and format", "How to reason"],
+        ["Best for", "Simple, common tasks", "Specific formats, classification", "Maths, logic, multi-step problems"],
+        ["Cost", "Lowest", "More tokens", "Longest output"],
+      ],
+    },
+    end: "Zero-shot tells the model what to do, few-shot shows it what the answer looks like, and chain-of-thought shows it how to think. Choosing the right one is the first step to a reliable prompt.",
+  }),
+  L(47, "techniques", "Explain ReAct, Self-Consistency and Tree-of-Thought prompting with suitable examples.", {
+    def: "These are **advanced reasoning techniques** that go beyond a single chain of thought: **ReAct** mixes reasoning with **actions (tool calls)**, **Self-Consistency** samples **several reasoning paths and takes a majority vote**, and **Tree-of-Thought** **explores and evaluates a tree of possible steps**, backtracking from dead ends.",
+    visual: "pe-self-consistency",
+    points: [
+      ["ReAct (Reason + Act)", "The model loops **Thought → Action → Observation** until it can answer (Yao et al., 2022). Reasoning decides which tool to call; the tool's result grounds the next thought. *Example: “Who is older, the CEO of Google or the CEO of Microsoft?” → search each CEO → search their ages → compare → answer.*"],
+      ["Why ReAct helps", "Facts come from tools (search, calculator, database) instead of memory, so answers are up to date and hallucinate less; the steps are visible and easy to check. Used in AI agents."],
+      ["Self-Consistency", "The same CoT prompt is run **several times at a higher temperature**, giving different reasoning paths; the **most common final answer wins** (Wang et al., 2022). *Example: 5 paths give 10, 10, 11, 10, 9 → answer **10**.*"],
+      ["Why Self-Consistency helps", "One chain can go wrong at any step; independent chains rarely make the same mistake, so the majority answer is more reliable. Costs several model calls."],
+      ["Tree-of-Thought (ToT)", "The problem is split into steps; at each step the model proposes **several candidate thoughts**, rates them (**sure / maybe / impossible**) and searches the tree with **BFS or DFS**, pruning bad branches (Yao et al., 2023). *Example: Game of 24 with 4, 9, 10, 13 → (13 − 9) × (10 − 4) = 24.*"],
+      ["Why ToT helps", "It can **look ahead and backtrack**, so it solves planning, puzzles and search problems where a single chain gets stuck early."],
+    ],
+    table: {
+      head: ["Basis", "ReAct", "Self-Consistency", "Tree-of-Thought"],
+      rows: [
+        ["Core idea", "Reason + use tools", "Many chains, majority vote", "Search a tree of thoughts"],
+        ["Shape", "Loop: Thought → Action → Observation", "Parallel independent chains", "Branching tree with pruning"],
+        ["Fixes", "Outdated or made-up facts", "One faulty reasoning chain", "Early wrong steps (no backtracking)"],
+        ["Best for", "Agents, questions needing live data", "Maths, logic with one answer", "Planning, puzzles, search"],
+        ["Cost", "Tool calls", "Several model calls", "Many model calls"],
+      ],
+    },
+    end: "ReAct connects reasoning to the outside world, Self-Consistency makes reasoning more reliable by voting, and Tree-of-Thought turns reasoning into a search. Each trades extra calls for better answers on hard problems.",
+  }),
+  L(48, "apps", "What is Multimodal AI? Explain the prompting strategies used for text-to-image, audio and video generation.", {
+    def: "**Multimodal AI** is AI that **processes and generates more than one type of information (modality)**, such as **text, images, audio, video, code and sensor data**, and can combine them in one task.",
+    intro: "*Example (notes): receive an image of a circuit → identify the components → explain the circuit → answer questions about it.* Multimodal prompting means writing prompts that combine or produce these modalities.",
+    flow: ["Input: text / image / audio / video", "Multimodal model", "Understand & relate modalities", "Output: text / image / audio / video"],
+    points: [
+      ["Text-to-image prompting", "Describe the picture fully: **Subject + Environment + Composition + Style + Lighting + Perspective + Constraints**. Parameters: subject, background, camera angle, lighting, style, aspect ratio, level of detail. *Example: “Create an educational illustration of a Transformer architecture showing encoder, decoder, attention layers, embeddings and data flow, flat vector style, white background, 16:9.”*"],
+      ["Image understanding (visual prompting)", "Ask the model to analyse a given image: description, object identification, **OCR**, chart interpretation, diagram analysis, visual question answering, image comparison. *Example: “Analyse this graph and identify the overall trend, highest value, lowest value and any unusual observations.”*"],
+      ["Audio prompting", "Used for speech synthesis, voice conversion, music, sound effects and narration. Specify **voice characteristics, tone, speed, emotion and background sound**. *Example: “Narrate this paragraph in a calm, friendly female voice at a slow pace, with soft background music.”*"],
+      ["Video prompting", "Describe **subject, motion, camera movement, environment, lighting, duration and visual style**. *Example: “A 10-second shot of a train crossing a green valley at sunrise, drone camera slowly following it, cinematic style.”*"],
+      ["Good practice", "Be specific and visual rather than abstract; state the style and format; give one main subject; add negative constraints (“no text in the image”); refine the prompt over several tries."],
+      ["Applications & cautions", "Education diagrams, design, accessibility (captions, OCR), media. Watch for deepfakes, copyright and bias in generated media, and disclose AI-generated content."],
+    ],
+    table: {
+      head: ["Modality", "What to specify in the prompt"],
+      rows: [
+        ["Image", "Subject, background, composition, style, lighting, camera angle, aspect ratio, detail"],
+        ["Audio", "Voice, tone, speed, emotion, background sound"],
+        ["Video", "Subject, motion, camera movement, environment, lighting, duration, style"],
+      ],
+    },
+    end: "Multimodal AI lets one model see, hear and create across media. The prompt must describe every detail the output needs, because the model cannot ask what you meant.",
+  }),
+  L(49, "apps", "Explain AI-assisted coding. Describe the process of code generation and debugging using LLMs.", {
+    def: "**AI-assisted coding** is the use of **AI coding assistants (LLMs and tools such as GitHub Copilot) to help programmers write, complete, explain, test and debug code** from natural-language prompts.",
+    intro: "AI coding assistants help with **code generation, code completion, debugging, refactoring, documentation, test generation and code explanation**. The programmer stays responsible for the final code.",
+    flow: ["Generated", "Reviewed", "Tested", "Secured", "Integrated"],
+    points: [
+      ["Code generation: the prompt", "State the **task, language, inputs/outputs, constraints and extras** wanted. *Example (notes): “Write a Python program to implement binary search. Include comments, input validation and time-complexity analysis.”*"],
+      ["Code generation: the process", "Describe the requirement → the model generates code → **review** it line by line → **run and test** it (including edge cases) → **check security** (input validation, secrets, unsafe calls) → refine the prompt or code → integrate."],
+      ["Debugging: the prompt", "*Example (notes): “Analyse the following Python code. Identify the error, explain why it occurs, provide corrected code and give a test case.”*"],
+      ["Debugging framework", "Give the model **Code + Error message + Expected behaviour + Actual behaviour + Environment** (language version, libraries, OS). Providing all five gives far better fixes than pasting code alone."],
+      ["Other uses", "**Refactoring** for readability, **writing unit tests**, **documentation and comments**, **explaining unfamiliar code**, converting between languages and generating SQL."],
+      ["Benefits", "Faster development, less boilerplate, help for beginners in understanding errors, quick prototypes and more test coverage."],
+      ["Risks & best practice", "AI code can be **wrong, insecure, outdated or hallucinate APIs**, and may raise licence issues. Always follow **Generated → Reviewed → Tested → Secured → Integrated**; never paste secrets or confidential code into public tools."],
+    ],
+    end: "AI-assisted coding makes programmers faster, but it is an assistant, not an author: clear prompts give good drafts, and human review and testing make them safe to use.",
+  }),
+  L(50, "react", "Explain AI agents and the basic workflow of Prompt APIs.", {
+    def: "An **AI agent** is a system that **uses an AI model together with tools, memory, planning and external systems to accomplish a goal**; a **Prompt API** is the **interface through which an application sends a prompt to an AI model over the network and receives its response**.",
+    intro: "Agents are built on top of prompt APIs: each step of an agent's loop is one API request to the model, plus tool calls run by the application.",
+    visual: "pe-agent",
+    points: [
+      ["Agent architecture", "**User goal → AI model → Planning → Tool selection → Tool execution → Observation → Evaluation → Final result**, repeated until the goal is met."],
+      ["Agent components", "**LLM** (reasons and decides), **planning** (breaks the goal into steps, ReAct-style), **tools** (search, calculator, code, database, email, calendar), **memory** (short-term context, long-term stored notes)."],
+      ["Agent example", "*“Find three recent papers on RAG and summarise them”* → plan → search tool → read results → summarise each → check all three are covered → report. Types: research, coding, customer-service, data-analysis and scheduling agents."],
+      ["Prompt API workflow", "**Application → API request → LLM → API response → Application.** The app builds the request, the model generates text, and the app uses the result (shows it, stores it or calls a tool)."],
+      ["What an API request contains", "**Model** name, **prompt/input** (system + user messages), **parameters** (temperature, top-p, max tokens), **authentication** (API key) and **output-format requirements** (e.g. JSON)."],
+      ["What the response contains", "The generated text (or a structured tool call), the reason it stopped and token usage, which the app checks before using."],
+      ["Applications", "Chatbots, educational systems, automated document processing, customer support, intelligent search and AI agents."],
+      ["Good practice", "Keep API keys secret on the server, validate model output, handle errors and rate limits, log requests, and ask for human approval before risky agent actions."],
+    ],
+    end: "Prompt APIs are how software talks to an LLM, and AI agents chain many such calls with tools and memory, turning a model that answers into a system that completes tasks.",
+  }),
+  L(51, "apps", "Explain AI output evaluation, benchmarking and Human-in-the-Loop (HITL) systems.", {
+    def: "**AI output evaluation** is **checking whether an AI response is accurate, relevant, complete, coherent, grounded and safe**; **benchmarking** is **measuring prompt or model performance systematically with metrics on a fixed test set**; a **Human-in-the-Loop (HITL) system** **includes human review in the AI workflow** before results are used.",
+    flow: ["AI generates result", "Human reviews", "Accept / Modify / Reject", "Final decision"],
+    points: [
+      ["Evaluation criteria", "**Accuracy** (factually correct?), **Relevance** (answers the question?), **Completeness** (all required information?), **Coherence** (logically organised?), **Grounding** (supported by reliable evidence?), **Safety** (meets safety requirements?)."],
+      ["Benchmarking metrics", "Depending on the task: **accuracy, precision, recall, F1-score**, **BLEU/ROUGE** for text generation, **human evaluation**, **task completion rate**, **latency**, **cost** and **consistency**."],
+      ["Prompt A/B testing", "Run **Prompt A → results** and **Prompt B → results** on the **same test inputs with the same criteria**, then keep the better prompt. Change one thing at a time."],
+      ["Building a benchmark", "Collect representative test cases with expected answers → run the prompt/model → score with metrics or human raters → compare versions → repeat after every change."],
+      ["Human-in-the-Loop", "AI produces a draft; a person **accepts, modifies or rejects** it before the final decision. Human feedback can also be used to improve prompts and models."],
+      ["Where HITL matters", "High-impact areas: **healthcare, finance, education, legal decisions, employment and safety-critical systems**, where an AI error can harm people."],
+    ],
+    table: {
+      head: ["Metric", "Measures"],
+      rows: [
+        ["Accuracy / F1", "Correct answers (classification, extraction)"],
+        ["BLEU / ROUGE", "Overlap with reference text (translation, summaries)"],
+        ["Task completion rate", "Share of tasks the system finishes correctly"],
+        ["Latency & cost", "Speed and price per answer"],
+        ["Consistency", "Same input gives the same quality answer"],
+      ],
+    },
+    end: "Evaluation tells us whether an answer is good, benchmarking tells us which prompt or model is better, and human-in-the-loop keeps a person responsible where mistakes are costly.",
+  }),
 ];
 
 const ids = (...x: number[]) => x.map((n) => `qb${n}`);
@@ -748,6 +874,7 @@ export const pe: SubjectContent = {
       react: ["qb21", "qb22"],
       halluc: ["qb23", "qb25"],
       safety: ["qb43"],
+      apps: ["qb48", "qb51"],
     },
   },
   scheme: {
