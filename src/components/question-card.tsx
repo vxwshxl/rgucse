@@ -26,6 +26,11 @@ export function BankChip({ n }: { n: number }) {
   return <span className="shrink-0 rounded-full border-2 border-(--ds-accent) px-2 py-px text-[11px] font-extrabold text-primary">Q-bank #{n}</span>;
 }
 
+/** The previous-year paper the question was asked in. */
+export function PyqChip({ label }: { label: string }) {
+  return <span className="shrink-0 rounded-full bg-(--ds-hue-orange) px-2 py-0.5 text-[11px] font-extrabold text-white">PYQ · {label}</span>;
+}
+
 export function KnownButton({ subject, q, className }: { subject: Subject; q: Question; className?: string }) {
   const key = qKey(subject.id, q.id);
   const mounted = useMounted();
@@ -77,6 +82,7 @@ export function QuestionCard({ subject, q, label, defaultOpen, showTopic, classN
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <MarksBadge marks={q.marks} />
             {q.bank && <BankChip n={q.bank} />}
+            {q.pyq && <PyqChip label={q.pyq} />}
             {showTopic && topic && <span className="text-xs font-bold text-secondary-fg">{topic.title}</span>}
           </span>
         </span>

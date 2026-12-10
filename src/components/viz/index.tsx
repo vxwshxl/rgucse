@@ -39,6 +39,9 @@ import { AnalogDigital, Attenuation, Capacity, DigitalSignal, Fourier, GuidedMed
 import { ContextSwitch, Multiprog, Organisation, OsLayers, ProcessStates, SysCall, Threads } from "./basics";
 import { Access, AllocMethods, Buffering, Dirs, FileAttrs, Formatting, FreeSpace, RaidLevels } from "./files";
 import { FlowSteps } from "./kit";
+import { EX } from "./daa-algo";
+import { Amortized, BinarySearch, BucketSort, CallStack, Derive, FibDp, Growth, LinearSearch, Loops, MasterCalc, MergeTree, MergeTwo, Notations, QuickPlayer, RadixSort, RecTree, SelIns, SortPlayer, SpaceCount, Tradeoff } from "./daa-viz";
+import { BellmanPlayer, BtVsBb, DijkstraPlayer, DijVsBf, FloydPlayer, FracKnapsack, HuffmanTree, JobAssign, JobSeqPlayer, KnapChoice, KnapsackPlayer, LcsPlayer, McmPlayer, NQueens, PnpVenn, Strassen, Traversal, TspBrute } from "./daa-viz2";
 import { AiTypes, GenVsTrad, Sampling, SelfAttention, SeqVsParallel, Tokens, TransformerArch } from "./pe-model";
 import { CONTEXT_VARIANTS, Compare, Conversation, Cot, FewShot, HalluDetect, Hallucination, Injection, INSTR_CTX_VARIANTS, PromptBuilder, React_, ResponsibleAi, ROLE_VARIANTS, SelfConsistency, Tot } from "./pe-prompt";
 import { Cache, Hierarchy, Paging, Partition, SegVsPage, Thrashing } from "./memory";
@@ -375,6 +378,149 @@ const VISUALS: Record<string, () => React.ReactNode> = {
   ),
   "pe-injection": () => <Injection />,
   "pe-responsible": () => <ResponsibleAi />,
+
+  /* Design & Analysis of Algorithms */
+  "daa-rec-methods": () => (
+    <FlowSteps
+      vertical
+      title="Four methods to solve a recurrence"
+      steps={[
+        { t: "Substitution method", d: "Guess the form of the answer (eg. T(n) = O(n log n)) and prove it by mathematical induction, finding the constants." },
+        { t: "Iterative method", d: "Unroll by repeated substitution: T(n) = T(n/2) + c = T(n/4) + 2c = … = T(n/2ᵏ) + kc; put n/2ᵏ = 1 → k = log₂n → T(n) = O(log n)." },
+        { t: "Recursion tree method", d: "Draw the calls as a tree: each node holds its cost; add each level, then add the levels. Eg: 2T(n/2) + n → n per level × log₂n levels = n log n." },
+        { t: "Master method", d: "For T(n) = aT(n/b) + f(n): compare f(n) with n^(log_b a). Smaller → Θ(n^(log_b a)); equal → Θ(n^(log_b a) log n); larger → Θ(f(n))." },
+      ]}
+    />
+  ),
+  "daa-knap-choice": () => <KnapChoice />,
+  "daa-growth-q": () => <Growth set="q" />,
+  "daa-growth": () => <Growth />,
+  "daa-dij-vs-bf": () => <DijVsBf />,
+  "daa-merge-two": () => <MergeTwo />,
+  "daa-bin-deduce": () => <BinarySearch deduce />,
+  "daa-binary": () => <BinarySearch />,
+  "daa-loop-halving": () => <Loops start="halving" />,
+  "daa-loops": () => <Loops />,
+  "daa-merge-space": () => <MergeTree space />,
+  "daa-merge": () => <MergeTree />,
+  "daa-tradeoff": () => <Tradeoff />,
+  "daa-notations": () => <Notations />,
+  "daa-master-pyq": () => <MasterCalc only={["p1", "p2"]} />,
+  "daa-master": () => <MasterCalc only={["c1", "c2", "c3", "c4", "m7", "c5"]} />,
+  "daa-amortized": () => <Amortized />,
+  "daa-tsp": () => <TspBrute />,
+  "daa-quick-worst": () => <QuickPlayer start="worst" />,
+  "daa-quick": () => <QuickPlayer />,
+  "daa-bubble-mid": () => <SortPlayer algo="bubble" input={EX.bubbleMid} ms={1300} title="Bubble sort: 20, 10, 50, 40" hint="n = 4, so n − 1 = 3 passes. Swaps happen only in pass 1 (20↔10 and 50↔40); passes 2 and 3 make no swap. Total: 3 passes, 2 swaps, 6 comparisons." />,
+  "daa-bubble": () => <SortPlayer algo="bubble" input={EX.bubble} hint="After every pass the largest remaining element bubbles to the end (green). Comparisons = (n−1) + (n−2) + … + 1 = n(n−1)/2 → O(n²); in place → O(1) space." />,
+  "daa-selins": () => <SelIns />,
+  "daa-rectree-n2": () => <RecTree k={2} />,
+  "daa-rectree-n": () => <RecTree k={1} />,
+  "daa-algo-flow": () => (
+    <FlowSteps
+      title="From problem to program"
+      steps={[
+        { t: "Problem", d: "Eg: find the largest of n numbers." },
+        { t: "Algorithm", d: "A finite set of clear steps: take max = a[0]; compare with every other element; keep the larger; output max. It has input, output, definiteness, finiteness and effectiveness." },
+        { t: "Pseudo code", d: "max ← a[0]; for i ← 1 to n − 1 do if a[i] > max then max ← a[i]; return max. Language-independent “false code”." },
+        { t: "Program", d: "The pseudo code written in C / Java / Python: readable, reusable, easy to debug and portable." },
+        { t: "Analysis", d: "Count resources: time T(n) = n − 1 comparisons = O(n), extra space S(n) = O(1)." },
+      ]}
+    />
+  ),
+  "daa-space": () => <SpaceCount />,
+  "daa-linear": () => <LinearSearch />,
+  "daa-derive-n1": () => (
+    <Derive
+      title="Iterative method: T(n) = T(n − 1) + c"
+      lines={[
+        { l: "T(n) = T(n − 1) + c" },
+        { l: "     = T(n − 2) + 2c", why: "T(n − 1) = T(n − 2) + c" },
+        { l: "     = T(n − 3) + 3c" },
+        { l: "     = T(n − k) + kc   …(1)", why: "after k steps" },
+        { l: "n − k = 1  ⇒  k = n − 1   …(2)", why: "reach the base case T(1) = d" },
+        { l: "T(n) = T(1) + (n − 1)c = d + c(n − 1)", why: "(2) in (1)" },
+        { l: "T(n) = O(n)" },
+      ]}
+    />
+  ),
+  "daa-derive-2n1": () => (
+    <Derive
+      title="Iterative method: T(n) = 2T(n − 1) + c"
+      lines={[
+        { l: "T(n) = 2T(n − 1) + c" },
+        { l: "     = 2[2T(n − 2) + c] + c = 2²T(n − 2) + 3c" },
+        { l: "     = 2³T(n − 3) + 7c" },
+        { l: "     = 2ᵏT(n − k) + (2ᵏ − 1)c   …(1)", why: "after k steps" },
+        { l: "n − k = 1  ⇒  k = n − 1   …(2)" },
+        { l: "T(n) = 2ⁿ⁻¹·d + (2ⁿ⁻¹ − 1)c = (d + c)2ⁿ⁻¹ − c", why: "(2) in (1), T(1) = d" },
+        { l: "T(n) = Θ(2ⁿ)" },
+      ]}
+    />
+  ),
+  "daa-derive-iter": () => (
+    <Derive
+      title="Iterative method on two divide-and-conquer recurrences"
+      lines={[
+        { l: "Ex 1:  T(n) = T(n/2) + c" },
+        { l: "     = T(n/2²) + 2c = T(n/2³) + 3c" },
+        { l: "     = T(n/2ᵏ) + kc   …(1)" },
+        { l: "n/2ᵏ = 1 ⇒ n = 2ᵏ ⇒ k = log₂n   …(2)" },
+        { l: "T(n) = T(1) + c·log₂n = O(log n)", why: "binary search" },
+        { l: "Ex 2:  T(n) = 2T(n/2) + n" },
+        { l: "     = 2²T(n/2²) + 2n = 2³T(n/2³) + 3n" },
+        { l: "     = 2ᵏT(n/2ᵏ) + kn", why: "2ᵏ = n, k = log₂n" },
+        { l: "T(n) = n·T(1) + n·log₂n = O(n log n)", why: "merge sort" },
+      ]}
+    />
+  ),
+  "daa-callstack": () => <CallStack />,
+  "daa-radix": () => <RadixSort />,
+  "daa-fib": () => <FibDp />,
+  "daa-fib-table": () => <FibDp start="table" />,
+  "daa-greedy-parts": () => (
+    <FlowSteps
+      title="Greedy components on the fractional knapsack"
+      steps={[
+        { t: "Candidate set", d: "All items I1 … I5 with their weights and profits." },
+        { t: "Selection function", d: "Pick the remaining item with the highest profit/weight ratio." },
+        { t: "Feasibility function", d: "Does it fit in the remaining capacity? If not, take only the fraction that fits." },
+        { t: "Objective function", d: "Maximise the total profit in the bag." },
+        { t: "Solution function", d: "Stop when the bag is full (capacity 0) or no items are left." },
+      ]}
+    />
+  ),
+  "daa-traversal": () => <Traversal />,
+  "daa-pnp": () => <PnpVenn />,
+  "daa-bt-bb": () => <BtVsBb />,
+  "daa-strassen": () => <Strassen />,
+  "daa-techniques": () => (
+    <FlowSteps
+      vertical
+      title="Algorithm design techniques"
+      steps={[
+        { t: "Brute force", d: "Try all options. Linear search, bubble / selection / insertion sort. Simple, often slow." },
+        { t: "Divide & conquer", d: "Divide → conquer (recursively) → combine. Binary search, merge sort, quick sort, Strassen." },
+        { t: "Dynamic programming", d: "D&C + a table for overlapping sub-problems. Fibonacci, MCM, LCS, 0/1 knapsack, Floyd-Warshall." },
+        { t: "Greedy", d: "Best local choice each step. Fractional knapsack, Huffman, job sequencing, Dijkstra." },
+        { t: "Backtracking", d: "Build step by step, undo dead ends. N-queens, DFS." },
+        { t: "Branch & bound", d: "Bound each node of the state-space tree, expand the least cost. Job assignment." },
+        { t: "Randomized", d: "Random choices inside the algorithm. Randomized quick sort." },
+      ]}
+    />
+  ),
+  "daa-bucket": () => <BucketSort />,
+  "daa-mcm": () => <McmPlayer />,
+  "daa-lcs": () => <LcsPlayer />,
+  "daa-ks01": () => <KnapsackPlayer />,
+  "daa-frac": () => <FracKnapsack />,
+  "daa-huffman": () => <HuffmanTree />,
+  "daa-jobseq": () => <JobSeqPlayer />,
+  "daa-queens": () => <NQueens />,
+  "daa-dijkstra": () => <DijkstraPlayer />,
+  "daa-bellman": () => <BellmanPlayer />,
+  "daa-floyd": () => <FloydPlayer />,
+  "daa-assign": () => <JobAssign />,
 };
 
 export const hasVisual = (id: string) => id in VISUALS;

@@ -1,5 +1,6 @@
 // The END-of-5th-semester theory exams, in date order. Subjects without content show as "coming soon".
 import type { Hue, Question, SubjectContent, Topic } from "../types";
+import { daa } from "./daa";
 import { dc } from "./dc";
 import { ds } from "./ds";
 import { os } from "./os";
@@ -16,7 +17,7 @@ const META: Meta[] = [
   { id: "ds", name: "Data Science", short: "DS", date: "2026-12-07", hue: "green", content: ds },
   { id: "dc", name: "Data Communication", short: "DC", date: "2026-12-09", hue: "teal", content: dc },
   { id: "pe", name: "Prompt Engineering", short: "PE", date: "2026-12-10", hue: "pink", content: pe },
-  { id: "daa", name: "Design & Analysis of Algorithm", short: "DAA", date: "2026-12-11", hue: "orange" },
+  { id: "daa", name: "Design & Analysis of Algorithm", short: "DAA", date: "2026-12-11", hue: "orange", content: daa },
 ];
 
 export type Subject = Meta & {

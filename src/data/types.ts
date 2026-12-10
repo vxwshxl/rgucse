@@ -33,6 +33,8 @@ export type Question = {
   a: Answer;
   /** Its number in the teacher's question bank, when it comes from one. */
   bank?: number;
+  /** Where it was asked in a previous-year paper, e.g. "End-sem 2026 · Q1(a)". */
+  pyq?: string;
 };
 
 export type Topic = { id: string; title: string; hue: Hue; blurb: string };

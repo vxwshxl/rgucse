@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnswerView } from "./answer";
 import { PrintButton } from "./print-button";
-import { BankChip } from "./question-card";
+import { BankChip, PyqChip } from "./question-card";
 import { Rich } from "./rich";
 import { useMounted } from "./shell";
 import { getSubject, type SubjectId } from "@/data/subjects";
@@ -188,7 +188,7 @@ export function CrashCourse({ subject }: { subject: SubjectId }) {
                       <p className="flex items-start gap-2">
                         <span className="mt-0.5 shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold text-primary-foreground">5 marks{k === 0 ? " · top pick" : ""}</span>
                         <span className="font-extrabold leading-snug">
-                          <Rich text={q.q} /> {q.bank && <BankChip n={q.bank} />}
+                          <Rich text={q.q} /> {q.bank && <BankChip n={q.bank} />} {q.pyq && <PyqChip label={q.pyq} />}
                         </span>
                       </p>
                       <AnswerView a={q.a} compact />

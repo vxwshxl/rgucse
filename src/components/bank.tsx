@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 type Marks = "all" | "2" | "5";
 
-const SEARCH_EG: Partial<Record<SubjectId, string>> = { os: "deadlock, paging, raid", ds: "regression, outliers, eda", dc: "osi, crc, hamming", pe: "temperature, react, hallucination" };
+const SEARCH_EG: Partial<Record<SubjectId, string>> = { os: "deadlock, paging, raid", ds: "regression, outliers, eda", dc: "osi, crc, hamming", pe: "temperature, react, hallucination", daa: "master, knapsack, dijkstra" };
 
 export function Bank({ subject }: { subject: SubjectId }) {
   const S = getSubject(subject)!;
@@ -22,6 +22,8 @@ export function Bank({ subject }: { subject: SubjectId }) {
   const [todo, setTodo] = useState(false);
   const [qbOnly, setQbOnly] = useState(false);
   const hasBank = S.questions.some((x) => x.bank);
+  const hasPyq = S.questions.some((x) => x.pyq);
+  const [pyqOnly, setPyqOnly] = useState(false);
   const [show, setShow] = useState(false);
   const known = useProgress((s) => s.known);
   const mounted = useMounted();
@@ -33,11 +35,12 @@ export function Bank({ subject }: { subject: SubjectId }) {
       if (marks !== "all" && String(x.marks) !== marks) return false;
       if (todo && mounted && known[qKey(subject, x.id)]) return false;
       if (qbOnly && !x.bank) return false;
+      if (pyqOnly && !x.pyq) return false;
       if (!terms.length) return true;
-      const hay = plain(`${x.bank ? `qb${x.bank} #${x.bank} ` : ""}${x.q} ${x.a.def} ${(x.a.points ?? []).map((p) => p[0]).join(" ")} ${S.topicById.get(x.topic)?.title}`).toLowerCase();
+      const hay = plain(`${x.bank ? `qb${x.bank} #${x.bank} ` : ""}${x.pyq ? `pyq ${x.pyq} ` : ""}${x.q} ${x.a.def} ${(x.a.points ?? []).map((p) => p[0]).join(" ")} ${S.topicById.get(x.topic)?.title}`).toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-  }, [S, topic, marks, q, todo, qbOnly, known, mounted, subject]);
+  }, [S, topic, marks, q, todo, qbOnly, pyqOnly, known, mounted, subject]);
 
   const chip = (on: boolean) => cn("h-9 shrink-0 rounded-full border-2 border-border px-3 text-xs font-extrabold", on && "border-(--ds-accent) bg-accent-subtle text-primary");
 
@@ -79,6 +82,11 @@ export function Bank({ subject }: { subject: SubjectId }) {
           {hasBank && (
             <button onClick={() => setQbOnly((t) => !t)} aria-pressed={qbOnly} className={cn("flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-secondary-fg hover:bg-muted", qbOnly && "bg-accent-subtle text-primary")}>
               Question bank only
+            </button>
+          )}
+          {hasPyq && (
+            <button onClick={() => setPyqOnly((t) => !t)} aria-pressed={pyqOnly} className={cn("flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-secondary-fg hover:bg-muted", pyqOnly && "bg-accent-subtle text-primary")}>
+              Previous-year only
             </button>
           )}
           <button onClick={() => setTodo((t) => !t)} aria-pressed={todo} className={cn("flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-secondary-fg hover:bg-muted", todo && "bg-accent-subtle text-primary")}>

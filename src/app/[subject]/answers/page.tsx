@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
-import { MarksBadge } from "@/components/question-card";
+import { MarksBadge, PyqChip } from "@/components/question-card";
 import { Rich } from "@/components/rich";
 import { Visual } from "@/components/viz";
 import { getSubject } from "@/data/subjects";
@@ -13,6 +13,8 @@ import { pageMeta } from "@/lib/site";
 function listFor(S: NonNullable<ReturnType<typeof getSubject>>) {
   const bank = S.questions.filter((q) => q.bank).sort((a, b) => a.bank! - b.bank!);
   if (bank.length) return { qs: bank, fromBank: true };
+  // Previous-year questions are listed first in the data, so keep its order.
+  if (S.questions.some((q) => q.pyq)) return { qs: S.questions, fromBank: false };
   const order = new Map(S.topics.map((t, i) => [t.id, i]));
   return { qs: [...S.questions].sort((a, b) => order.get(a.topic)! - order.get(b.topic)!), fromBank: false };
 }
@@ -143,6 +145,7 @@ export default async function AnswersPage({ params }: PageProps<"/[subject]/answ
   if (!S) notFound();
   const { qs, fromBank } = listFor(S);
   const two = qs.filter((q) => q.marks === 2).length;
+  const pyqs = qs.filter((q) => q.pyq).length;
   const mins = Math.round(qs.reduce((n, q) => n + readWords(q), 0) / 220);
   const topic = new Map(S.topics.map((t) => [t.id, t]));
   const num = (q: Question, i: number) => (fromBank ? q.bank! : i + 1);
@@ -154,7 +157,7 @@ export default async function AnswersPage({ params }: PageProps<"/[subject]/answ
           <p className="text-xs font-extrabold uppercase tracking-widest text-secondary-fg">{S.name}</p>
           <h1 className="text-3xl font-extrabold">All answers</h1>
           <p className="mt-2 max-w-2xl text-secondary-fg">
-            {fromBank ? `All ${qs.length} question-bank questions, in the bank's order` : `All ${qs.length} questions, topic by topic`}, answers open. {two} short (2-mark) answers, point-wise; {qs.length - two} long (5-mark) answers as a definition, numbered points and a conclusion, with every table, graph and diagram included. About <strong className="text-foreground">{mins} minutes</strong> to read straight through.
+            {fromBank ? `All ${qs.length} question-bank questions, in the bank's order` : pyqs ? `All ${qs.length} questions: the ${pyqs} previous-year questions first, in paper order, then the rest` : `All ${qs.length} questions, topic by topic`}, answers open. {two} short (2-mark) answers, point-wise; {qs.length - two} long (5-mark) answers as a definition, numbered points and a conclusion, with every table, graph and diagram included. About <strong className="text-foreground">{mins} minutes</strong> to read straight through.
           </p>
         </div>
         <PrintButton />
@@ -189,6 +192,7 @@ export default async function AnswersPage({ params }: PageProps<"/[subject]/answ
                   </h2>
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-secondary-fg">
                     <MarksBadge marks={q.marks} />
+                    {q.pyq && <PyqChip label={q.pyq} />}
                     {t && <span>{t.title}</span>}
                   </p>
                 </div>
