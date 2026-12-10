@@ -354,23 +354,24 @@ export function LinearSearch() {
 
 /* ============================================================ loops & growth */
 
-type LoopMode = "linear" | "log" | "nested" | "halving";
+type LoopMode = "linear" | "while" | "log" | "nested" | "halving";
 export function Loops({ start = "linear" }: { start?: LoopMode }) {
   const [m, setM] = useState<LoopMode>(start);
-  const n = m === "nested" ? 8 : m === "halving" ? 16 : 32;
+  const n = m === "nested" ? 8 : m === "halving" || m === "while" ? 16 : 32;
   const code = {
     linear: "for (i = 0; i < n; i++)\n    x = a + b;",
+    while: "i = 1;\nwhile (i <= n) {\n    x = x + 1;\n    i = i + 1;\n}",
     log: "for (i = 1; i < n; i = i * 2)\n    x = a + b;",
     nested: "for (i = 0; i < n; i++)\n  for (j = 0; j < n; j++)\n    x = a + b;",
     halving: "for (i = n; i > 0; i /= 2)\n  for (j = 0; j < i; j++)\n    count += 1;",
   }[m];
   const H = halvingInner(n);
-  const iVals = m === "linear" ? Array.from({ length: n }, (_, k) => k) : m === "log" ? Array.from({ length: Math.log2(n) }, (_, k) => 2 ** k) : [];
+  const iVals = m === "linear" ? Array.from({ length: n }, (_, k) => k) : m === "while" ? Array.from({ length: n }, (_, k) => k + 1) : m === "log" ? Array.from({ length: Math.log2(n) }, (_, k) => 2 ** k) : [];
   return (
     <Fig title="How loops decide the time complexity" hint="i++ / i-- → linear O(n). i *= 2 or i /= 2 → logarithmic O(log n). A loop inside a loop multiplies: O(n²). But when the inner loop shrinks by half each time, the total is a geometric series n + n/2 + … ≈ 2n = O(n).">
-      <Seg value={m} onChange={setM} label="Loop" options={[{ v: "linear", l: "i++" }, { v: "log", l: "i = i × 2" }, { v: "nested", l: "Nested" }, { v: "halving", l: "i /= 2, j < i" }]} />
+      <Seg value={m} onChange={setM} label="Loop" options={[{ v: "linear", l: "i++" }, { v: "while", l: "while (i <= n)" }, { v: "log", l: "i = i × 2" }, { v: "nested", l: "Nested" }, { v: "halving", l: "i /= 2, j < i" }]} />
       <pre className="mb-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 font-mono text-xs font-bold">{code}</pre>
-      {(m === "linear" || m === "log") && (
+      {(m === "linear" || m === "while" || m === "log") && (
         <>
           <div className="flex flex-wrap gap-1">
             {iVals.map((v) => (
@@ -380,7 +381,15 @@ export function Loops({ start = "linear" }: { start?: LoopMode }) {
             ))}
           </div>
           <Note>
-            n = {n}: the body runs <strong>{iVals.length}</strong> times {m === "linear" ? "= n → O(n)" : `= log₂${n} = ${Math.log2(n)} → O(log n)`}.
+            {m === "while" ? (
+              <>
+                n = {n}: i takes the values 1 … {n}, so the body (2 statements) runs <strong>{n}</strong> times and the test i ≤ n runs {n + 1} times (the last one fails). Steps = 1 + (n + 1) + 2n = 3n + 2 → <strong>O(n)</strong>.
+              </>
+            ) : (
+              <>
+                n = {n}: the body runs <strong>{iVals.length}</strong> times {m === "linear" ? "= n → O(n)" : `= log₂${n} = ${Math.log2(n)} → O(log n)`}.
+              </>
+            )}
           </Note>
         </>
       )}
@@ -419,9 +428,11 @@ const FNS: Fn[] = [
   { k: "1", f: () => 1 },
   { k: "log log n", f: (n) => Math.log2(Math.log2(n)) },
   { k: "log n", f: (n) => Math.log2(n) },
+  { k: "log² n", f: (n) => Math.log2(n) ** 2 },
   { k: "n / log n", f: (n) => n / Math.log2(n) },
   { k: "n", f: (n) => n },
   { k: "n log n", f: (n) => n * Math.log2(n) },
+  { k: "n^(3/2)", f: (n) => n ** 1.5 },
   { k: "n²", f: (n) => n * n },
   { k: "n³", f: (n) => n ** 3 },
   { k: "2ⁿ", f: (n) => 2 ** n, big: (n) => `2^${n}` },
@@ -429,9 +440,9 @@ const FNS: Fn[] = [
 const pretty = (v: number) => (v >= 1e9 ? v.toExponential(1).replace("e+", " × 10^") : v >= 100 ? Math.round(v).toLocaleString("en-IN") : String(Math.round(v * 100) / 100));
 
 /** Growth-rate chart (log scale) and values at a chosen n. */
-export function Growth({ set = "all" }: { set?: "q" | "all" }) {
-  const [n, setN] = useState<"16" | "1024" | "65536">(set === "q" ? "65536" : "16");
-  const keys = set === "q" ? ["log log n", "log n", "n / log n", "n log n"] : ["1", "log n", "n", "n log n", "n²", "n³", "2ⁿ"];
+export function Growth({ set = "all" }: { set?: "q" | "bca" | "all" }) {
+  const [n, setN] = useState<"16" | "1024" | "65536">(set === "all" ? "16" : set === "bca" ? "1024" : "65536");
+  const keys = set === "q" ? ["log log n", "log n", "n / log n", "n log n"] : set === "bca" ? ["log² n", "n log n", "n^(3/2)", "2ⁿ"] : ["1", "log n", "n", "n log n", "n²", "n³", "2ⁿ"];
   const fns = FNS.filter((x) => keys.includes(x.k));
   const W = 520;
   const H = 230;
@@ -439,14 +450,14 @@ export function Growth({ set = "all" }: { set?: "q" | "all" }) {
   const y0 = 12;
   const x1 = W - 70;
   const y1 = H - 24;
-  const [nMin, nMax] = set === "q" ? [4, 256] : [2, 24];
-  const yMax = set === "q" ? 3.5 : 6;
+  const [nMin, nMax] = set === "q" ? [4, 256] : set === "bca" ? [2, 256] : [2, 24];
+  const yMax = set === "q" ? 3.5 : set === "bca" ? 5 : 6;
   const sx = (v: number) => x0 + ((v - nMin) / (nMax - nMin)) * (x1 - x0);
   const sy = (v: number) => y1 - (Math.max(-0.4, Math.min(yMax, Math.log10(Math.max(v, 0.4)))) / yMax) * (y1 - y0);
   const N = Number(n);
   const rows = fns.map((x) => ({ k: x.k, v: x.k === "2ⁿ" && N > 60 ? Infinity : x.f(N) })).sort((a, b) => a.v - b.v);
   return (
-    <Fig title={set === "q" ? "1.c: log(log n) < log n < n/log n < n log n" : "Order of growth: O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(n³) < O(2ⁿ)"} hint="Lower curve = fewer steps = more efficient for large n. The vertical axis is logarithmic (each grid line is ×10), otherwise the fast-growing curves would hide the slow ones.">
+    <Fig title={set === "q" ? "1.c: log(log n) < log n < n/log n < n log n" : set === "bca" ? "log²n < n log n < n^(3/2) < 2ⁿ (for large n)" : "Order of growth: O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(n³) < O(2ⁿ)"} hint="Lower curve = fewer steps = more efficient for large n. The vertical axis is logarithmic (each grid line is ×10), otherwise the fast-growing curves would hide the slow ones.">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Growth of complexity functions">
         {Array.from({ length: yMax + 1 }, (_, k) => (
           <g key={k} className="text-secondary-fg">
@@ -662,34 +673,48 @@ function ExpLine({ e, k, p }: { e: number; k: number; p: number }) {
   );
 }
 
-/** Recursion tree for T(n) = 2T(n/2) + n^k, level by level. */
-export function RecTree({ k = 2 }: { k?: 1 | 2 }) {
+/** Recursion tree for T(n) = aT(n/2) + n^k, level by level. */
+export function RecTree({ k = 2, a = 2 }: { k?: 1 | 2; a?: 2 | 4 }) {
   const levels = 4;
   const [p, ref] = usePlayer(levels + 2, { ms: 1400, start: "start" });
+  const four = a === 4;
   const lab = (i: number) => (i === 0 ? (k === 2 ? "n²" : "n") : k === 2 ? `(n/${2 ** i})²` : `n/${2 ** i}`);
-  const cost = (i: number) => (k === 2 ? (i === 0 ? "n²" : `${2 ** i}·(n/${2 ** i})² = n²/${2 ** i}`) : i === 0 ? "n" : `${2 ** i}·(n/${2 ** i}) = n`);
+  const cost = (i: number) =>
+    four ? (i === 0 ? "n" : `${4 ** i}·(n/${2 ** i}) = ${2 ** i}n`) : k === 2 ? (i === 0 ? "n²" : `${2 ** i}·(n/${2 ** i})² = n²/${2 ** i}`) : i === 0 ? "n" : `${2 ** i}·(n/${2 ** i}) = n`;
+  const f = k === 2 ? "n²" : "n";
+  const hint = four
+    ? "Each node splits into 4 children of half the size, so level i has 4ⁱ nodes of size n/2ⁱ and costs 2ⁱ·n: the costs DOUBLE (n, 2n, 4n, …). The leaves dominate: depth log₂n, 4^(log₂n) = n² leaves → T(n) = Θ(n²)."
+    : k === 2
+      ? "Level costs n², n²/2, n²/4, … form a decreasing geometric series (r = ½), so the ROOT dominates: total < n²·1/(1 − ½) = 2n² → T(n) = Θ(n²)."
+      : "Every level costs exactly n and there are log₂n levels (n/2ᵏ = 1 → k = log₂n), so T(n) = n·log₂n = Θ(n log n).";
+  const total = four
+    ? "T(n) = n(1 + 2 + 4 + … + 2^(log₂n)) = n(2n − 1) = 2n² − n = Θ(n²)"
+    : k === 2
+      ? "T(n) = n²(1 + ½ + ¼ + …) = n²·[1/(1 − ½)] = 2n² = Θ(n²)"
+      : "T(n) = n + n + … (log₂n times) = n log₂n = Θ(n log n)";
   return (
-    <Fig title={`Recursion tree: T(n) = 2T(n/2) + ${k === 2 ? "n²" : "n"}`} hint={k === 2 ? "Level costs n², n²/2, n²/4, … form a decreasing geometric series (r = ½), so the ROOT dominates: total < n²·1/(1 − ½) = 2n² → T(n) = Θ(n²)." : "Every level costs exactly n and there are log₂n levels (n/2ᵏ = 1 → k = log₂n), so T(n) = n·log₂n = Θ(n log n)."}>
+    <Fig title={`Recursion tree: T(n) = ${a}T(n/2) + ${f}`} hint={hint}>
       <div ref={ref}>
         <div className="flex flex-col gap-2">
           {Array.from({ length: levels }, (_, i) => (
             <div key={i} className={cn("flex items-center gap-2 transition-opacity duration-300", i > p.i && "opacity-0")}>
-              <div className="flex flex-1 flex-wrap justify-center gap-1">
-                {Array.from({ length: Math.min(2 ** i, 8) }, (_, j) => (
+              <div className="flex flex-1 flex-wrap items-center justify-center gap-1">
+                {Array.from({ length: Math.min(a ** i, 8) }, (_, j) => (
                   <span key={j} className="rounded-md border-2 border-(--ds-accent) bg-accent-subtle px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-primary">
                     {lab(i)}
                   </span>
                 ))}
+                {a ** i > 8 && <span className="font-mono text-[11px] font-extrabold text-secondary-fg">… {a ** i} nodes</span>}
               </div>
               <span className="w-40 shrink-0 rounded-md bg-muted px-2 py-0.5 text-right font-mono text-[11px] font-extrabold">{cost(i)}</span>
             </div>
           ))}
-          <p className={cn("text-center font-mono text-xs font-extrabold text-secondary-fg transition-opacity", p.i < levels && "opacity-0")}>⋮ &nbsp; leaves T(1) at depth k = log₂n (n/2ᵏ = 1)</p>
-          <p className={cn("rounded-lg bg-success-subtle px-3 py-2 text-center font-mono text-sm font-extrabold text-success transition-opacity", p.i < levels + 1 && "opacity-0")}>
-            {k === 2 ? "T(n) = n²(1 + ½ + ¼ + …) = n²·[1/(1 − ½)] = 2n² = Θ(n²)" : "T(n) = n + n + … (log₂n times) = n log₂n = Θ(n log n)"}
+          <p className={cn("text-center font-mono text-xs font-extrabold text-secondary-fg transition-opacity", p.i < levels && "opacity-0")}>
+            ⋮ &nbsp; leaves T(1) at depth k = log₂n (n/2ᵏ = 1){four ? "; number of leaves 4^(log₂n) = n^(log₂4) = n²" : ""}
           </p>
+          <p className={cn("rounded-lg bg-success-subtle px-3 py-2 text-center font-mono text-sm font-extrabold text-success transition-opacity", p.i < levels + 1 && "opacity-0")}>{total}</p>
         </div>
-        <Controls p={p}>{p.i < levels ? `Level ${p.i}: ${2 ** p.i} node(s), level cost ${cost(p.i)}.` : p.i === levels ? "Keep halving until the size is 1: that happens after k = log₂n levels." : "Add the level costs."}</Controls>
+        <Controls p={p}>{p.i < levels ? `Level ${p.i}: ${a ** p.i} node(s), level cost ${cost(p.i)}.` : p.i === levels ? "Keep halving until the size is 1: that happens after k = log₂n levels." : "Add the level costs."}</Controls>
       </div>
     </Fig>
   );

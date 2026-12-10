@@ -5,7 +5,7 @@
 import { Fragment, useId, useState, type ReactElement } from "react";
 import { cn } from "@/lib/utils";
 import { AX, Note, Stat, T } from "./dc-kit";
-import { assignCost, bellmanFord, bfs, dfs, dijkstra, EX, floyd, fractionalKnapsack, huffman, INF, jobSequence, knapsack01, lcs, mcm, nQueens, permutations, show, tspApprox, type Edge } from "./daa-algo";
+import { assignCost, bellmanFord, bfs, dfs, dijkstra, EX, floyd, fractionalKnapsack, huffman, INF, jobSequence, knapsack01, kruskal, lcs, mcm, nQueens, permutations, prim, show, tspApprox, type Edge } from "./daa-algo";
 import { Controls, Fig, MiniTable, pc, Seg, usePlayer } from "./kit";
 
 /* ============================================================ graph drawing */
@@ -278,12 +278,12 @@ function TravRun({ m }: { m: "bfs" | "dfs" }) {
 
 /* ============================================================ DP tables */
 
-export function McmPlayer() {
-  const [m, setM] = useState<"p" | "a" | "b">("p");
+export function McmPlayer({ start = "p" }: { start?: "p" | "q" | "a" | "b" }) {
+  const [m, setM] = useState<"p" | "q" | "a" | "b">(start);
   return (
     <Fig title="Matrix chain multiplication (DP)" hint="m[i, j] = min over i ≤ k < j of { m[i, k] + m[k+1, j] + pᵢ₋₁·pₖ·pⱼ }, with m[i, i] = 0. Fill diagonal by diagonal (chain length 2, 3, 4); s[i, j] records the best k, which gives the brackets. O(n³) time, O(n²) space.">
-      <Seg value={m} onChange={setM} label="Example" options={[{ v: "p", l: "PYQ: 5×4, 4×6, 6×2, 2×7" }, { v: "a", l: "30×1, 1×40, 40×10, 10×25" }, { v: "b", l: "⟨15, 10, 25, 5, 10⟩" }]} />
-      <McmRun key={m} p={m === "p" ? EX.mcmP : m === "a" ? EX.mcmA : EX.mcmB} />
+      <Seg value={m} onChange={setM} label="Example" options={[{ v: "p", l: "PYQ: 5×4, 4×6, 6×2, 2×7" }, { v: "q", l: "BCA PYQ: ⟨4, 5, 3, 2⟩" }, { v: "a", l: "30×1, 1×40, 40×10, 10×25" }, { v: "b", l: "⟨15, 10, 25, 5, 10⟩" }]} />
+      <McmRun key={m} p={m === "p" ? EX.mcmP : m === "q" ? EX.mcmBca : m === "a" ? EX.mcmA : EX.mcmB} />
     </Fig>
   );
 }
@@ -294,18 +294,20 @@ function McmRun({ p: dims }: { p: number[] }) {
   const filled = r.fills.slice(0, p.i);
   const cur = r.fills[p.i - 1];
   const has = (i: number, j: number) => i === j || filled.some((f) => f.i === i && f.j === j);
+  const n = dims.length - 1;
+  const idx = Array.from({ length: n }, (_, k) => k + 1);
   const grid = (t: number[][], isS: boolean) => (
-    <div className="grid w-fit grid-cols-5 gap-0.5 font-mono text-xs font-extrabold tabular-nums">
+    <div className="grid w-fit gap-0.5 font-mono text-xs font-extrabold tabular-nums" style={{ gridTemplateColumns: `2.25rem repeat(${n}, 3rem)` }}>
       <span className="grid h-7 w-9 place-items-center text-secondary-fg">{isS ? "s" : "m"}</span>
-      {[1, 2, 3, 4].map((j) => (
+      {idx.map((j) => (
         <span key={j} className="grid h-7 w-12 place-items-center text-secondary-fg">
           {j}
         </span>
       ))}
-      {[1, 2, 3, 4].map((i) => (
+      {idx.map((i) => (
         <Fragment key={i}>
           <span className="grid h-7 w-9 place-items-center text-secondary-fg">{i}</span>
-          {[1, 2, 3, 4].map((j) => (
+          {idx.map((j) => (
             <span key={j} className={cn("grid h-7 w-12 place-items-center rounded-md border-2", j < i ? "border-transparent" : cur && cur.i === i && cur.j === j ? "border-(--ds-hue-orange) bg-(--ds-hue-orange) text-white" : has(i, j) ? "border-(--ds-accent) bg-accent-subtle" : "border-border")}>
               {j < i ? "" : has(i, j) ? (isS ? (i === j ? "–" : t[i]![j]) : t[i]![j]) : ""}
             </span>
@@ -341,12 +343,12 @@ function McmRun({ p: dims }: { p: number[] }) {
   );
 }
 
-export function LcsPlayer() {
-  const [m, setM] = useState<"p" | "c">("p");
-  const [X, Y] = m === "p" ? [EX.lcsPX, EX.lcsPY] : [EX.lcsX, EX.lcsY];
+export function LcsPlayer({ start = "p" }: { start?: "p" | "q" | "c" }) {
+  const [m, setM] = useState<"p" | "q" | "c">(start);
+  const [X, Y] = m === "p" ? [EX.lcsPX, EX.lcsPY] : m === "q" ? [EX.lcsBX, EX.lcsBY] : [EX.lcsX, EX.lcsY];
   return (
     <Fig title={`Longest common subsequence: X = ${X}, Y = ${Y}`} hint="c[i, j] = 0 if i = 0 or j = 0; c[i−1, j−1] + 1 (↖) if xᵢ = yⱼ; else max(c[i−1, j] (↑), c[i, j−1] (←)). Trace back from c[m, n] following the arrows; every ↖ is a letter of the LCS. Time O(mn).">
-      <Seg value={m} onChange={setM} label="Example" options={[{ v: "p", l: "PYQ: phillipines / phillips" }, { v: "c", l: "ABCBDAB / BDCABA" }]} />
+      <Seg value={m} onChange={setM} label="Example" options={[{ v: "p", l: "PYQ: phillipines / phillips" }, { v: "q", l: "BCA PYQ: polynomial / nominal" }, { v: "c", l: "ABCBDAB / BDCABA" }]} />
       <LcsRun key={m} X={X} Y={Y} />
     </Fig>
   );
@@ -396,41 +398,72 @@ function LcsRun({ X, Y }: { X: string; Y: string }) {
   );
 }
 
-export function KnapsackPlayer() {
-  const { V, best, take } = knapsack01(EX.ksV, EX.ksW, EX.ksCap);
-  const [p, ref] = usePlayer(EX.ksV.length + 2, { ms: 1600, start: "start" });
-  const trace = p.i === EX.ksV.length + 1;
-  const tracePath: [number, number][] = [];
+const KS_SETS = {
+  bca: {
+    v: EX.ksBV,
+    w: EX.ksBW,
+    W: 10,
+    name: (i: number) => EX.ksBNames[i - 1]!,
+    title: "0/1 knapsack (DP): W = 10, items A–G, v = (10, 5, 15, 7, 6, 18, 3), w = (2, 3, 5, 7, 1, 4, 1)",
+  },
+  cls: {
+    v: EX.ksV,
+    w: EX.ksW,
+    W: EX.ksCap,
+    name: (i: number) => `item ${i}`,
+    title: "0/1 knapsack (DP): W = 10, v = (10, 40, 30, 50), w = (5, 4, 6, 3)",
+  },
+};
+
+export function KnapsackPlayer({ start = "bca" }: { start?: keyof typeof KS_SETS }) {
+  const [m, setM] = useState<keyof typeof KS_SETS>(start);
+  return (
+    <Fig title={KS_SETS[m].title} hint="V[i, w] = V[i−1, w] if wᵢ > w; else max(V[i−1, w], vᵢ + V[i−1, w − wᵢ]). Trace back: if V[i, k] ≠ V[i−1, k], item i is in the bag, k = k − wᵢ. O(nW) time and space.">
+      <Seg value={m} onChange={setM} label="Example" options={[{ v: "bca", l: "BCA PYQ: items A–G, W = 10" }, { v: "cls", l: "Class: 4 items, W = 10" }]} />
+      <KsRun key={m} set={KS_SETS[m]} />
+    </Fig>
+  );
+}
+
+function KsRun({ set }: { set: (typeof KS_SETS)[keyof typeof KS_SETS] }) {
+  const { v: vs, w: ws, W, name } = set;
+  const n = vs.length;
+  const { V, best, take } = knapsack01(vs, ws, W);
+  const [p, ref] = usePlayer(n + 2, { ms: 1600, start: "start" });
+  const trace = p.i === n + 1;
+  const path: { i: number; k: number; took: boolean }[] = [];
   {
-    let k = EX.ksCap;
-    for (let i = EX.ksV.length; i > 0; i--) {
-      tracePath.push([i, k]);
-      if (V[i]![k] !== V[i - 1]![k]) k -= EX.ksW[i - 1]!;
+    let k = W;
+    for (let i = n; i > 0; i--) {
+      const took = V[i]![k] !== V[i - 1]![k];
+      path.push({ i, k, took });
+      if (took) k -= ws[i - 1]!;
     }
   }
-  const row = Math.min(p.i, EX.ksV.length);
-  const notes = [
-    "Row 0: no items → value 0 for every capacity w.",
-    "Item 1 (v 10, w 5): fits from w = 5 → V = 10.",
-    "Item 2 (v 40, w 4): from w = 4 → 40; at w = 9: max(10, 40 + V[1][5] = 50) = 50.",
-    "Item 3 (v 30, w 6): at w = 10: max(50, 30 + V[2][4] = 70) = 70.",
-    "Item 4 (v 50, w 3): at w = 7: max(40, 50 + V[3][4] = 90) = 90; at w = 10: max(70, 50 + V[3][7] = 90) = 90.",
-  ];
+  const row = Math.min(p.i, n);
+  const note = (i: number) => {
+    if (i === 0) return "Row 0: no items → value 0 for every capacity w.";
+    const vi = vs[i - 1]!;
+    const wi = ws[i - 1]!;
+    const gains: string[] = [];
+    for (let c = wi; c <= W; c++) if (V[i]![c]! > V[i - 1]![c]!) gains.push(`w = ${c}: max(${V[i - 1]![c]}, ${vi} + V[${i - 1}, ${c - wi}] = ${vi + V[i - 1]![c - wi]!}) = ${V[i]![c]}`);
+    return `${name(i)} (v ${vi}, w ${wi}): cells with w < ${wi} copy the row above. ${gains.length ? `Taking it helps at ${gains.slice(0, 3).join("; ")}${gains.length > 3 ? "; …" : ""}.` : "Taking it never beats the row above."}`;
+  };
   return (
-    <Fig title="0/1 knapsack (DP): W = 10, v = (10, 40, 30, 50), w = (5, 4, 6, 3)" hint="V[i, w] = V[i−1, w] if wᵢ > w; else max(V[i−1, w], vᵢ + V[i−1, w − wᵢ]). Trace back: if V[i, k] ≠ V[i−1, k], item i is in the bag, k = k − wᵢ. O(nW) time and space.">
-      <div ref={ref} className="overflow-x-auto">
-        <div className="grid w-fit gap-0.5 font-mono text-xs font-extrabold tabular-nums" style={{ gridTemplateColumns: `3.5rem repeat(${EX.ksCap + 1}, 2rem)` }}>
+    <div ref={ref}>
+      <div className="overflow-x-auto">
+        <div className="grid w-fit gap-0.5 font-mono text-xs font-extrabold tabular-nums" style={{ gridTemplateColumns: `4.5rem repeat(${W + 1}, 2rem)` }}>
           <span className="grid h-7 place-items-center text-secondary-fg">i \ w</span>
-          {Array.from({ length: EX.ksCap + 1 }, (_, w) => (
+          {Array.from({ length: W + 1 }, (_, w) => (
             <span key={w} className="grid h-7 place-items-center text-secondary-fg">
               {w}
             </span>
           ))}
           {V.map((r, i) => (
             <Fragment key={i}>
-              <span className="grid h-7 place-items-center text-secondary-fg">{i}</span>
+              <span className="grid h-7 place-items-center whitespace-nowrap text-[10px] text-secondary-fg">{i === 0 ? "0" : `${i} ${name(i).replace("item ", "")} (${vs[i - 1]},${ws[i - 1]})`}</span>
               {r.map((v, w) => {
-                const on = trace && tracePath.some(([a, b]) => a === i && b === w);
+                const on = trace && path.some((x) => x.i === i && x.k === w);
                 return (
                   <span key={w} className={cn("grid h-7 place-items-center rounded-md border-2 transition-colors duration-300", on ? "border-success bg-success text-white" : i === row && !trace ? "border-(--ds-accent) bg-accent-subtle" : "border-border")}>
                     {i <= row ? v : ""}
@@ -441,8 +474,12 @@ export function KnapsackPlayer() {
           ))}
         </div>
       </div>
-      <Controls p={p}>{trace ? `V[4, 10] = ${best} ≠ V[3, 10] → take item 4, k = 10 − 3 = 7; V[3, 7] = V[2, 7] → skip 3; V[2, 7] ≠ V[1, 7] → take item 2, k = 3; V[1, 3] = 0 → skip 1. Bag = {item ${take.join(", item ")}}, profit ${best}.` : notes[p.i]}</Controls>
-    </Fig>
+      <Controls p={p}>
+        {trace
+          ? `Trace back from V[${n}, ${W}] = ${best}: ${path.map((x) => `V[${x.i},${x.k}] ${x.took ? "≠" : "="} V[${x.i - 1},${x.k}] → ${x.took ? `take ${name(x.i)}` : `skip ${name(x.i)}`}`).join("; ")}. Bag = {${take.map(name).join(", ")}}, weight ${take.reduce((s, i) => s + ws[i - 1]!, 0)}, profit ${best}.`
+          : note(p.i)}
+      </Controls>
+    </div>
   );
 }
 
@@ -944,6 +981,120 @@ export function TspApprox() {
           </div>
         )}
       </div>
+    </Fig>
+  );
+}
+
+/* ============================================================ minimum spanning tree */
+
+const MST_POS: GNode[] = [
+  { id: "A", x: 40, y: 110 },
+  { id: "B", x: 150, y: 40 },
+  { id: "C", x: 150, y: 180 },
+  { id: "D", x: 290, y: 40 },
+  { id: "E", x: 290, y: 180 },
+  { id: "F", x: 400, y: 110 },
+];
+const same = (e: [string, string, number], u: string | number, v: string | number) => (e[0] === u && e[1] === v) || (e[0] === v && e[1] === u);
+
+/** Kruskal and Prim on one weighted graph, edge by edge. */
+export function MstPlayer({ start = "kruskal" }: { start?: "kruskal" | "prim" }) {
+  const [m, setM] = useState<"kruskal" | "prim">(start);
+  return (
+    <Fig title="Minimum spanning tree: Kruskal and Prim" hint="A spanning tree joins all V vertices with V − 1 edges and no cycle; the MST is the one with the least total weight. Kruskal grows a forest from the cheapest edges (skip an edge that makes a cycle); Prim grows one tree from a start vertex (always the cheapest edge leaving the tree). Both are greedy and both give 17 here.">
+      <Seg value={m} onChange={setM} label="Algorithm" options={[{ v: "kruskal", l: "Kruskal" }, { v: "prim", l: "Prim (from A)" }]} />
+      {m === "kruskal" ? <KruskalRun /> : <PrimRun />}
+    </Fig>
+  );
+}
+
+function KruskalRun() {
+  const uid = useId();
+  const r = kruskal(EX.mstNodes, EX.mst);
+  const [p, ref] = usePlayer(r.steps.length + 1, { ms: 1500, start: "start" });
+  const done = r.steps.slice(0, p.i);
+  const cur = r.steps[p.i - 1];
+  const taken = done.filter((s) => s.ok);
+  const sum = taken.reduce((s, x) => s + x.e[2], 0);
+  const edges: GEdge[] = EX.mst.map(([u, v, w]) => ({ u, v, w, on: taken.some((s) => same(s.e, u, v)), bad: !!cur && !cur.ok && same(cur.e, u, v) }));
+  return (
+    <div ref={ref}>
+      <p className="mb-2 font-mono text-xs font-bold text-secondary-fg">Sorted edges: {r.sorted.map((e) => `${e[0]}${e[1]}(${e[2]})`).join(", ")}</p>
+      <Graph uid={uid} nodes={MST_POS} edges={edges} w={440} h={220} dir={false} label="Kruskal's algorithm on a 6-vertex graph" />
+      <MiniTable
+        head={["Step", "Edge", "Weight", "Action", "Trees (union-find)"]}
+        rows={done.map((s, k) => [k + 1, `${s.e[0]}–${s.e[1]}`, s.e[2], s.ok ? "take ✓" : "reject: cycle", s.sets.join(" ")])}
+        hi={p.i - 1}
+      />
+      <Controls p={p}>
+        {!cur
+          ? "Sort all 9 edges by weight. Every vertex starts as its own tree: {A} {B} {C} {D} {E} {F}."
+          : cur.ok
+            ? `${cur.e[0]}–${cur.e[1]} (${cur.e[2]}) joins two different trees → take it. Edges in tree: ${taken.length}, cost so far ${sum}.${taken.length === EX.mstNodes.length - 1 ? ` That is V − 1 = 5 edges: MST cost = ${r.cost}.` : ""}`
+            : `${cur.e[0]}–${cur.e[1]} (${cur.e[2]}): both ends are already in the same tree, so it would make a cycle → reject.`}
+      </Controls>
+    </div>
+  );
+}
+
+function PrimRun() {
+  const uid = useId();
+  const r = prim(EX.mstNodes, EX.mst, "A");
+  const [p, ref] = usePlayer(r.steps.length + 1, { ms: 1600, start: "start" });
+  const done = r.steps.slice(0, p.i);
+  const cur = r.steps[p.i - 1];
+  const inT = new Set(["A", ...done.map((s) => s.e[1])]);
+  const sum = done.reduce((s, x) => s + x.e[2], 0);
+  const edges: GEdge[] = EX.mst.map(([u, v, w]) => ({ u, v, w, on: done.some((s) => same(s.e, u, v)) }));
+  return (
+    <div ref={ref}>
+      <Graph uid={uid} nodes={MST_POS} edges={edges} w={440} h={220} dir={false} fill={(id) => (inT.has(String(id)) ? "var(--ds-accent)" : undefined)} label="Prim's algorithm on a 6-vertex graph" />
+      <MiniTable head={["Step", "Edges leaving the tree", "Cheapest", "Tree"]} rows={done.map((s, k) => [k + 1, s.cands.map((c) => `${c[0]}${c[1]}(${c[2]})`).join(", "), `${s.e[0]}–${s.e[1]} (${s.e[2]})`, `{${["A", ...r.steps.slice(0, k + 1).map((x) => x.e[1])].join(", ")}}`])} hi={p.i - 1} />
+      <Controls p={p}>
+        {!cur ? "Start the tree at A. Only edges with one end in the tree and one end outside are candidates." : `Cheapest edge leaving the tree: ${cur.e[0]}–${cur.e[1]} (${cur.e[2]}) → add ${cur.e[1]}. Cost so far ${sum}.${p.i === r.steps.length ? ` All 6 vertices joined: MST cost = ${r.cost}.` : ""}`}
+      </Controls>
+    </div>
+  );
+}
+
+/* ============================================================ principle of optimality */
+
+const OPT_POS: GNode[] = [
+  { id: "S", x: 40, y: 100 },
+  { id: "A", x: 160, y: 40 },
+  { id: "X", x: 220, y: 175, low: true },
+  { id: "B", x: 290, y: 40 },
+  { id: "T", x: 400, y: 100 },
+];
+const OPT_E: [string, string, number][] = [
+  ["S", "A", 2],
+  ["A", "B", 3],
+  ["B", "T", 2],
+  ["A", "X", 4],
+  ["X", "T", 4],
+  ["S", "X", 7],
+];
+
+export function Optimality() {
+  const uid = useId();
+  const [m, setM] = useState<"whole" | "sub">("whole");
+  const path = m === "whole" ? ["S", "A", "B", "T"] : ["A", "B", "T"];
+  const on = (u: string, v: string) => path.some((x, k) => k > 0 && ((path[k - 1] === u && x === v) || (path[k - 1] === v && x === u)));
+  return (
+    <Fig title="Principle of optimality on a shortest path" hint="The shortest path S → T is S–A–B–T = 7. Its part A → T (A–B–T = 5) must itself be the shortest A → T path (the other route A–X–T costs 8): if some A → T route were cheaper than 5, swapping it in would give an S → T path shorter than 7, which is impossible. Optimal solution = optimal sub-solutions, so DP may build answers from them.">
+      <Seg value={m} onChange={setM} label="Show" options={[{ v: "whole", l: "Optimal S → T" }, { v: "sub", l: "Its sub-path A → T" }]} />
+      <Graph uid={uid} nodes={OPT_POS} edges={OPT_E.map(([u, v, w]) => ({ u, v, w, on: on(u, v) }))} w={440} h={215} dir={false} fill={(id) => (path.includes(String(id)) ? "var(--ds-accent)" : undefined)} label="Shortest path showing the principle of optimality" />
+      <Note>
+        {m === "whole" ? (
+          <>
+            S → T: S–A–B–T = 2 + 3 + 2 = <strong>7</strong>; S–X–T = 11; S–A–X–T = 10. The best is 7.
+          </>
+        ) : (
+          <>
+            A → T inside it: A–B–T = 3 + 2 = <strong>5</strong> versus A–X–T = 8. The piece of the optimal path is itself optimal.
+          </>
+        )}
+      </Note>
     </Fig>
   );
 }

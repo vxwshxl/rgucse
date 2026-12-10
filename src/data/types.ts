@@ -47,7 +47,15 @@ export type PaperSection = {
   ids: string[];
 };
 
-export type Paper = { id: string; title: string; sections: PaperSection[] };
+export type Paper = {
+  id: string;
+  title: string;
+  sections: PaperSection[];
+  /** Line above the subject name, eg. "End semester examination · 6th semester". */
+  header?: string;
+  /** Full marks when the paper differs from the subject's scheme (eg. a mid-sem). */
+  total?: number;
+};
 
 export type SubjectContent = {
   topics: Topic[];

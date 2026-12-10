@@ -28,7 +28,12 @@ export function BankChip({ n }: { n: number }) {
 
 /** The previous-year paper the question was asked in. */
 export function PyqChip({ label }: { label: string }) {
-  return <span className="shrink-0 rounded-full bg-(--ds-hue-orange) px-2 py-0.5 text-[11px] font-extrabold text-white">PYQ · {label}</span>;
+  // "a | b" = the same question was asked in two papers: one chip each.
+  return label.split(" | ").map((l) => (
+    <span key={l} className="shrink-0 rounded-full bg-(--ds-hue-orange) px-2 py-0.5 text-[11px] font-extrabold text-white">
+      PYQ · {l}
+    </span>
+  ));
 }
 
 export function KnownButton({ subject, q, className }: { subject: Subject; q: Question; className?: string }) {

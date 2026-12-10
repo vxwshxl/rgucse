@@ -43,10 +43,10 @@ export function Papers({ subject }: { subject: SubjectId }) {
       </div>
 
       <section className="card mt-4 p-5 text-center" aria-label="Paper header">
-        <p className="text-xs font-extrabold uppercase tracking-widest text-secondary-fg">End semester examination · 5th semester · model paper</p>
+        <p className="text-xs font-extrabold uppercase tracking-widest text-secondary-fg">{paper.header ?? "End semester examination · 5th semester · model paper"}</p>
         <h2 className="mt-1 text-2xl font-extrabold">{S.name}</h2>
         <p className="mt-1 text-sm font-bold text-secondary-fg">
-          {paper.title} · Full marks: {scheme.total}
+          {paper.title} · Full marks: {paper.total ?? scheme.total}
         </p>
         <p className="mt-3 text-xs font-bold text-secondary-fg">The figures in the margin indicate full marks for the questions. Question 1 is compulsory.</p>
       </section>

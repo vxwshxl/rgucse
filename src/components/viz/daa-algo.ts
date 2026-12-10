@@ -614,6 +614,44 @@ export function assignCost(C: number[][], fixed: number[]) {
   return { cost, full };
 }
 
+/** Kruskal: sort edges, take each one that joins two different trees (union-find). */
+export function kruskal(nodes: string[], edges: [string, string, number][]) {
+  const parent = new Map(nodes.map((v) => [v, v]));
+  const find = (v: string): string => (parent.get(v) === v ? v : find(parent.get(v)!));
+  const sorted = [...edges].sort((a, b) => a[2] - b[2]);
+  const steps: { e: [string, string, number]; ok: boolean; sets: string[] }[] = [];
+  let cost = 0;
+  for (const e of sorted) {
+    const ru = find(e[0]);
+    const rv = find(e[1]);
+    const ok = ru !== rv;
+    if (ok) {
+      parent.set(ru, rv);
+      cost += e[2];
+    }
+    const groups = new Map<string, string[]>();
+    for (const v of nodes) groups.set(find(v), [...(groups.get(find(v)) ?? []), v]);
+    steps.push({ e, ok, sets: [...groups.values()].map((g) => `{${g.join(", ")}}`) });
+  }
+  return { sorted, steps, cost, tree: steps.filter((s) => s.ok).map((s) => s.e) };
+}
+
+/** Prim from s: repeatedly add the cheapest edge leaving the tree (ties: the earlier vertex name). */
+export function prim(nodes: string[], edges: [string, string, number][], s: string) {
+  const inT = new Set([s]);
+  const steps: { e: [string, string, number]; cands: [string, string, number][] }[] = [];
+  let cost = 0;
+  while (inT.size < nodes.length) {
+    const cands = edges.filter(([u, v]) => inT.has(u) !== inT.has(v)).map(([u, v, w]) => (inT.has(u) ? [u, v, w] : [v, u, w]) as [string, string, number]);
+    cands.sort((a, b) => a[2] - b[2] || a[1].localeCompare(b[1]));
+    const e = cands[0]!;
+    inT.add(e[1]);
+    cost += e[2];
+    steps.push({ e, cands });
+  }
+  return { steps, cost };
+}
+
 /** Brute force: every permutation of jobs (or cities) and its cost. */
 export function permutations<T>(xs: T[]): T[][] {
   if (xs.length <= 1) return [xs];
@@ -652,6 +690,25 @@ export const EX = {
     [3, 5, 3],
     [4, 5, 3],
   ] as Edge[],
+  // BCA (CAP052M403) End-sem June 2026 data
+  mcmBca: [4, 5, 3, 2],
+  lcsBX: "POLYNOMIAL",
+  lcsBY: "NOMINAL",
+  ksBV: [10, 5, 15, 7, 6, 18, 3],
+  ksBW: [2, 3, 5, 7, 1, 4, 1],
+  ksBNames: ["A", "B", "C", "D", "E", "F", "G"],
+  mstNodes: ["A", "B", "C", "D", "E", "F"],
+  mst: [
+    ["A", "B", 7],
+    ["A", "C", 8],
+    ["B", "C", 3],
+    ["B", "D", 6],
+    ["C", "D", 4],
+    ["C", "E", 3],
+    ["D", "E", 2],
+    ["D", "F", 5],
+    ["E", "F", 2],
+  ] as [string, string, number][],
   // metric 5-city instance (A–E) for the approximation algorithm
   tspA: [
     [0, 30, 10, 30, 60],
@@ -794,6 +851,17 @@ if (typeof process !== "undefined" && process.argv[1]?.endsWith("daa-algo.ts")) 
   const TA = tspApprox(EX.tspA);
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) if (EX.tspA[i]![j]! > EX.tspA[i]![k]! + EX.tspA[k]![j]!) log("NOT METRIC", [i, j, k]);
   log("tsp approx", TA);
+  log("BCA mcm", (() => { const r = mcm(EX.mcmBca); return { best: r.best, order: r.order, m: r.m.slice(1).map((x) => x.slice(1)), s: r.s.slice(1).map((x) => x.slice(1)) }; })());
+  const LB = lcs(EX.lcsBX, EX.lcsBY);
+  log("BCA lcs", { len: LB.len, seq: LB.seq });
+  const KB = knapsack01(EX.ksBV, EX.ksBW, 10);
+  log("BCA ks", { best: KB.best, take: KB.take.map((i) => EX.ksBNames[i - 1]), V: KB.V.map((r) => r.join(" ")) });
+  const kb = permutations([0]).length && (() => { let b = 0, bs = ""; for (let m = 0; m < 128; m++) { let w = 0, v = 0, nm = ""; for (let i = 0; i < 7; i++) if (m >> i & 1) { w += EX.ksBW[i]!; v += EX.ksBV[i]!; nm += EX.ksBNames[i]; } if (w <= 10 && v > b) { b = v; bs = nm; } else if (w <= 10 && v === b) bs += "/" + nm; } return b + " " + bs; })();
+  log("BCA ks brute", kb);
+  const KR = kruskal(EX.mstNodes, EX.mst);
+  log("kruskal", KR.steps.map((x) => `${x.e.join("")} ${x.ok ? "take" : "reject"} ${x.sets.join(" ")}`).concat(`cost ${KR.cost}`));
+  const PR = prim(EX.mstNodes, EX.mst, "A");
+  log("prim", PR.steps.map((x) => `${x.e.join("")} from ${x.cands.map((c) => c[0] + c[1] + c[2]).join(",")}`).concat(`cost ${PR.cost}`));
   log("fib tree 5", fibTree(5).calls);
   log("log1.5(3)", Math.log(3) / Math.log(1.5));
 }

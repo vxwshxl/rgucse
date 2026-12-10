@@ -41,7 +41,7 @@ import { Access, AllocMethods, Buffering, Dirs, FileAttrs, Formatting, FreeSpace
 import { FlowSteps } from "./kit";
 import { EX } from "./daa-algo";
 import { Amortized, BinarySearch, BucketSort, CallStack, CallTreeA, Derive, FibDp, Growth, LinearSearch, Loops, MasterCalc, MergeTree, MergeTwo, Notations, QuickPlayer, RadixSort, RecTree, SelIns, SortPlayer, SpaceCount, Tradeoff } from "./daa-viz";
-import { BellmanPlayer, BtVsBb, DijkstraPlayer, DijVsBf, FloydPlayer, FracKnapsack, HuffmanTree, JobAssign, JobSeqPlayer, KnapChoice, KnapsackPlayer, LcsPlayer, McmPlayer, NQueens, PnpVenn, Strassen, Traversal, TspApprox, TspBrute } from "./daa-viz2";
+import { BellmanPlayer, BtVsBb, DijkstraPlayer, DijVsBf, FloydPlayer, FracKnapsack, HuffmanTree, JobAssign, JobSeqPlayer, KnapChoice, KnapsackPlayer, LcsPlayer, McmPlayer, MstPlayer, NQueens, Optimality, PnpVenn, Strassen, Traversal, TspApprox, TspBrute } from "./daa-viz2";
 import { AiTypes, GenVsTrad, Sampling, SelfAttention, SeqVsParallel, Tokens, TransformerArch } from "./pe-model";
 import { CONTEXT_VARIANTS, Compare, Conversation, Cot, FewShot, HalluDetect, Hallucination, Injection, INSTR_CTX_VARIANTS, PromptBuilder, React_, ResponsibleAi, ROLE_VARIANTS, SelfConsistency, Tot } from "./pe-prompt";
 import { Cache, Hierarchy, Paging, Partition, SegVsPage, Thrashing } from "./memory";
@@ -418,6 +418,28 @@ const VISUALS: Record<string, () => React.ReactNode> = {
   "daa-selins": () => <SelIns />,
   "daa-rectree-n2": () => <RecTree k={2} />,
   "daa-rectree-n": () => <RecTree k={1} />,
+  "daa-rectree-4n": () => <RecTree k={1} a={4} />,
+  "daa-growth-bca": () => <Growth set="bca" />,
+  "daa-loop-while": () => <Loops start="while" />,
+  "daa-mcm-bca": () => <McmPlayer start="q" />,
+  "daa-lcs-bca": () => <LcsPlayer start="q" />,
+  "daa-mst": () => <MstPlayer />,
+  "daa-optimality": () => <Optimality />,
+  "daa-derive-half": () => (
+    <Derive
+      title="Iterative method: T(n) = T(n/2) + c, T(1) = 1"
+      lines={[
+        { l: "T(n) = T(n/2) + c", why: "given" },
+        { l: "     = [T(n/4) + c] + c = T(n/2²) + 2c", why: "put n/2 for n" },
+        { l: "     = [T(n/8) + c] + 2c = T(n/2³) + 3c", why: "put n/4 for n" },
+        { l: "     = T(n/2ᵏ) + kc   …(1)", why: "after k steps" },
+        { l: "n/2ᵏ = 1 ⇒ n = 2ᵏ ⇒ k = log₂n   …(2)", why: "reach T(1)" },
+        { l: "T(n) = T(1) + c·log₂n = 1 + c log₂n", why: "(2) in (1)" },
+        { l: "T(n) = O(log n)", why: "eg. binary search" },
+      ]}
+      hint="Check with n = 16: T(16) = T(8) + c = T(4) + 2c = T(2) + 3c = T(1) + 4c, and log₂16 = 4."
+    />
+  ),
   "daa-algo-flow": () => (
     <FlowSteps
       title="From problem to program"
