@@ -40,8 +40,8 @@ import { ContextSwitch, Multiprog, Organisation, OsLayers, ProcessStates, SysCal
 import { Access, AllocMethods, Buffering, Dirs, FileAttrs, Formatting, FreeSpace, RaidLevels } from "./files";
 import { FlowSteps } from "./kit";
 import { EX } from "./daa-algo";
-import { Amortized, BinarySearch, BucketSort, CallStack, Derive, FibDp, Growth, LinearSearch, Loops, MasterCalc, MergeTree, MergeTwo, Notations, QuickPlayer, RadixSort, RecTree, SelIns, SortPlayer, SpaceCount, Tradeoff } from "./daa-viz";
-import { BellmanPlayer, BtVsBb, DijkstraPlayer, DijVsBf, FloydPlayer, FracKnapsack, HuffmanTree, JobAssign, JobSeqPlayer, KnapChoice, KnapsackPlayer, LcsPlayer, McmPlayer, NQueens, PnpVenn, Strassen, Traversal, TspBrute } from "./daa-viz2";
+import { Amortized, BinarySearch, BucketSort, CallStack, CallTreeA, Derive, FibDp, Growth, LinearSearch, Loops, MasterCalc, MergeTree, MergeTwo, Notations, QuickPlayer, RadixSort, RecTree, SelIns, SortPlayer, SpaceCount, Tradeoff } from "./daa-viz";
+import { BellmanPlayer, BtVsBb, DijkstraPlayer, DijVsBf, FloydPlayer, FracKnapsack, HuffmanTree, JobAssign, JobSeqPlayer, KnapChoice, KnapsackPlayer, LcsPlayer, McmPlayer, NQueens, PnpVenn, Strassen, Traversal, TspApprox, TspBrute } from "./daa-viz2";
 import { AiTypes, GenVsTrad, Sampling, SelfAttention, SeqVsParallel, Tokens, TransformerArch } from "./pe-model";
 import { CONTEXT_VARIANTS, Compare, Conversation, Cot, FewShot, HalluDetect, Hallucination, Injection, INSTR_CTX_VARIANTS, PromptBuilder, React_, ResponsibleAi, ROLE_VARIANTS, SelfConsistency, Tot } from "./pe-prompt";
 import { Cache, Hierarchy, Paging, Partition, SegVsPage, Thrashing } from "./memory";
@@ -409,6 +409,8 @@ const VISUALS: Record<string, () => React.ReactNode> = {
   "daa-master": () => <MasterCalc only={["c1", "c2", "c3", "c4", "m7", "c5"]} />,
   "daa-amortized": () => <Amortized />,
   "daa-tsp": () => <TspBrute />,
+  "daa-tsp-approx": () => <TspApprox />,
+  "daa-calltree": () => <CallTreeA />,
   "daa-quick-worst": () => <QuickPlayer start="worst" />,
   "daa-quick": () => <QuickPlayer />,
   "daa-bubble-mid": () => <SortPlayer algo="bubble" input={EX.bubbleMid} ms={1300} title="Bubble sort: 20, 10, 50, 40" hint="n = 4, so n − 1 = 3 passes. Swaps happen only in pass 1 (20↔10 and 50↔40); passes 2 and 3 make no swap. Total: 3 passes, 2 swaps, 6 comparisons." />,

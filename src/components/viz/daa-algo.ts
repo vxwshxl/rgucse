@@ -471,18 +471,57 @@ export function bellmanFord(n: number, edges: Edge[], s: number) {
   const d = Array(n + 1).fill(INF);
   d[s] = 0;
   const rounds: number[][] = [];
+  const log: { x: number; y: number; w: number; dx: number; old: number; nw: number; changed: boolean }[][] = [];
   for (let r = 1; r < n; r++) {
     let changed = false;
-    for (const [x, y, w] of edges)
-      if (d[x] !== INF && d[x] + w < d[y]) {
+    const steps: (typeof log)[number] = [];
+    for (const [x, y, w] of edges) {
+      const old = d[y];
+      const ok = d[x] !== INF && d[x] + w < d[y];
+      if (ok) {
         d[y] = d[x] + w;
         changed = true;
       }
+      steps.push({ x, y, w, dx: d[x], old, nw: d[y], changed: ok });
+    }
     rounds.push([...d]);
+    log.push(steps);
     if (!changed) break;
   }
   const negCycle = edges.some(([x, y, w]) => d[x] !== INF && d[x] + w < d[y]);
-  return { d, rounds, negCycle };
+  return { d, rounds, log, negCycle };
+}
+
+/** MST-based 2-approximation for metric TSP: Prim's MST from city 0, preorder walk, return to 0. */
+export function tspApprox(W: number[][]) {
+  const n = W.length;
+  const inT = [0];
+  const mst: [number, number, number][] = [];
+  while (inT.length < n) {
+    let b: [number, number, number] | null = null;
+    for (const u of inT) for (let v = 0; v < n; v++) if (!inT.includes(v) && (!b || W[u]![v]! < b[2] || (W[u]![v] === b[2] && v < b[1]))) b = [u, v, W[u]![v]!];
+    mst.push(b!);
+    inT.push(b![1]);
+  }
+  const kids: number[][] = Array.from({ length: n }, () => []);
+  for (const [u, v] of mst) kids[u]!.push(v);
+  for (const c of kids) c.sort((a, b) => a - b);
+  const pre: number[] = [];
+  const walk: number[] = [];
+  const go = (u: number) => {
+    pre.push(u);
+    walk.push(u);
+    for (const c of kids[u]!) {
+      go(c);
+      walk.push(u);
+    }
+  };
+  go(0);
+  const tour = [...pre, 0];
+  const cost = (t: number[]) => t.slice(1).reduce((s, x, k) => s + W[t[k]!]![x]!, 0);
+  const all = permutations([...Array(n).keys()].slice(1)).map((p) => [0, ...p, 0]);
+  const opt = all.reduce((b, t) => (cost(t) < cost(b) ? t : b));
+  return { mst, mstW: mst.reduce((s, e) => s + e[2], 0), pre, walk, walkW: cost(walk), tour, cost: cost(tour), opt, optCost: cost(opt) };
 }
 
 /** Floyd-Warshall: A⁰ … Aⁿ (0-indexed matrices). */
@@ -593,6 +632,34 @@ export const EX = {
   bin: [10, 20, 30, 40, 50, 60, 70, 80, 90],
   radix: [231, 69, 8, 740, 599, 801],
   bucket: [0.78, 0.17, 0.39, 0.26, 0.72, 0.94, 0.21, 0.12, 0.23, 0.68],
+  // End-sem June 2026 page-2 data
+  mcmP: [5, 4, 6, 2, 7],
+  lcsPX: "PHILLIPINES",
+  lcsPY: "PHILLIPS",
+  huffP: [
+    { s: "A", f: 24 },
+    { s: "B", f: 12 },
+    { s: "C", f: 10 },
+    { s: "D", f: 8 },
+    { s: "E", f: 8 },
+  ],
+  bfP: [
+    [1, 2, 6],
+    [1, 3, 5],
+    [2, 4, -1],
+    [3, 2, -2],
+    [3, 4, 4],
+    [3, 5, 3],
+    [4, 5, 3],
+  ] as Edge[],
+  // metric 5-city instance (A–E) for the approximation algorithm
+  tspA: [
+    [0, 30, 10, 30, 60],
+    [30, 0, 30, 10, 30],
+    [10, 30, 0, 30, 50],
+    [30, 10, 30, 0, 40],
+    [60, 30, 50, 40, 0],
+  ],
   mcmA: [30, 1, 40, 10, 25],
   mcmB: [15, 10, 25, 5, 10],
   lcsX: "ABCBDAB",
@@ -685,7 +752,7 @@ if (typeof process !== "undefined" && process.argv[1]?.endsWith("daa-algo.ts")) 
   log("master 2b(i)", master({ a: 64, b: 8, k: 2, p: 1 }));
   log("master 2b(ii)", master({ a: 3, b: 1.5, k: 1, p: 0 }));
   log("master mid7", master({ a: 2, b: 2, k: 2, p: 0 }));
-  for (const p of [EX.mcmA, EX.mcmB]) {
+  for (const p of [EX.mcmP, EX.mcmA, EX.mcmB]) {
     const r = mcm(p);
     log("mcm " + p.join(","), { best: r.best, order: r.order, m: r.m.slice(1).map((x) => x.slice(1)), s: r.s.slice(1).map((x) => x.slice(1)) });
   }
@@ -718,6 +785,15 @@ if (typeof process !== "undefined" && process.argv[1]?.endsWith("daa-algo.ts")) 
     return { r: r.join(""), c: r.slice(1).reduce((s, x, k) => s + EX.tsp[r[k]!]![x]!, 0) };
   });
   log("tsp", tours);
+  log("PYQ lcs", lcs(EX.lcsPX, EX.lcsPY).seq);
+  const HP = huffman(EX.huffP);
+  log("PYQ huffman", { codes: HP.codes, bits: HP.bits, total: HP.total });
+  const BP = bellmanFord(5, EX.bfP, 1);
+  log("PYQ bellman", BP.rounds.map((r) => r.slice(1).map(show).join(" ")));
+  log("PYQ bf log", BP.log.map((r) => r.filter((x) => x.changed).map((x) => `d${x.y}=${x.nw}`).join(",")));
+  const TA = tspApprox(EX.tspA);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) if (EX.tspA[i]![j]! > EX.tspA[i]![k]! + EX.tspA[k]![j]!) log("NOT METRIC", [i, j, k]);
+  log("tsp approx", TA);
   log("fib tree 5", fibTree(5).calls);
   log("log1.5(3)", Math.log(3) / Math.log(1.5));
 }

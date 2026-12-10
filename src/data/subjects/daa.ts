@@ -1,9 +1,10 @@
 // Design & Analysis of Algorithms (B.Tech CSE, 6th semester, CSE022C602): answers built from the class notes
 // ("DAA complete.pdf": basics, asymptotic analysis, recurrences, brute force, divide & conquer, DP, greedy,
 // backtracking, branch & bound, graphs, complexity classes).
-// Q1–18 are the previous-year questions, in paper order: End-sem June 2026 (page 1: Q1(a)–(h), Q2(a)–(b))
-// then Mid-sem March 2026 (Q1–Q8). Q19–35 are 2-mark questions and Q36–56 5-mark questions from the notes.
-// The paper's 6-mark parts are written in the 5-mark format. Every answer has a visual (components/viz/daa-viz*.tsx);
+// The first 28 questions are the previous-year questions, in paper order: the whole End-sem June 2026 paper
+// (Q1(a)–(h), Q2(a)–(c), Q3–Q5 (a)–(c)) then Mid-sem March 2026 (Q1–Q8). Then 16 two-mark and 16 five-mark
+// questions from the notes (60 in all). Ids are stable (q1…q60) but not in display order; the page numbers by
+// position. The paper's 6- and 7-mark parts are written in the 5-mark format. Every answer has a visual (components/viz/daa-viz*.tsx);
 // every worked number is produced by components/viz/daa-algo.ts (run `node src/components/viz/daa-algo.ts`).
 import type { Answer, Question, SubjectContent, Topic } from "../types";
 
@@ -156,6 +157,258 @@ const questions: Question[] = [
     },
     end: "(i) T(n) = Θ(n² log² n) by extended Case 2; (ii) T(n) = Θ(n^(log₁.₅3)) ≈ Θ(n^2.71) by Case 1.",
   }, `${END} · Q2(b) · 6 marks`),
+
+  /* ================================================================ END-SEM JUNE 2026 (PAGE 2) */
+  L(57, "recur", "Find out the complexity of the relation T(n) = 2T(n/2) + n² using the recurrence tree method.", {
+    def: "The **recurrence tree method** draws the recurrence as a tree: each node is the cost of one sub-problem, the cost of every **level** is added, and the level costs are summed over the **height** of the tree.",
+    visual: "daa-rectree-n2",
+    points: [
+      ["Root (level 0)", "T(n) does **n²** work itself and makes 2 calls on n/2."],
+      ["Level 1", "2 nodes of cost (n/2)² → 2 · n²/4 = **n²/2**."],
+      ["Level 2", "4 nodes of cost (n/4)² → 4 · n²/16 = **n²/4**."],
+      ["Level i", "2ⁱ nodes of cost (n/2ⁱ)² → **n²/2ⁱ**: each level costs half of the one above."],
+      ["Height", "Size n/2ᵏ = 1 → **k = log₂n**; the last level has 2^(log₂n) = n leaves of cost c → cn."],
+      ["Sum (geometric series, r = ½)", "T(n) = n²(1 + ½ + ¼ + … + 1/2ᵏ⁻¹) + cn = n² · (1 − (½)ᵏ)/(1 − ½) + cn = 2n²(1 − 1/n) + cn = **2n² − 2n + cn**."],
+      ["Result", "The highest term is 2n², so **T(n) = Θ(n²)**. (Check by master method: a = 2, b = 2, n^(log₂2) = n, f(n) = n² is bigger → Case 3 → Θ(n²).)"],
+    ],
+    table: {
+      head: ["Level", "Nodes", "Cost per node", "Level cost"],
+      rows: [
+        ["0", "1", "n²", "n²"],
+        ["1", "2", "(n/2)²", "n²/2"],
+        ["2", "4", "(n/4)²", "n²/4"],
+        ["i", "2ⁱ", "(n/2ⁱ)²", "n²/2ⁱ"],
+        ["log₂n (leaves)", "n", "c", "cn"],
+        ["Total", "", "", "≤ 2n² → **Θ(n²)**"],
+      ],
+    },
+    end: "The level costs shrink geometrically, so the root's n² dominates and T(n) = Θ(n²).",
+  }, `${END} · Q2(c) · 6 marks`),
+
+  L(45, "dp", "Find an optimal parenthesization of the following matrix chain product: A1: 5×4, A2: 4×6, A3: 6×2, A4: 2×7.", {
+    def: "**Matrix chain multiplication (MCM)** finds the **order of multiplying** A₁A₂…Aₙ (Aᵢ is pᵢ₋₁ × pᵢ) that needs the **fewest scalar multiplications**, using dynamic programming: m[i, j] = min over i ≤ k < j of { m[i, k] + m[k + 1, j] + pᵢ₋₁·pₖ·pⱼ }, m[i, i] = 0; s[i, j] stores the best k.",
+    intro: "Dimensions: A1 5×4, A2 4×6, A3 6×2, A4 2×7 → **p = (p₀, p₁, p₂, p₃, p₄) = (5, 4, 6, 2, 7)**.",
+    visual: "daa-mcm",
+    points: [
+      ["Chain length 1", "m[1,1] = m[2,2] = m[3,3] = m[4,4] = 0."],
+      ["Chain length 2", "m[1,2] = p₀p₁p₂ = 5·4·6 = **120**; m[2,3] = 4·6·2 = **48**; m[3,4] = 6·2·7 = **84**."],
+      ["m[1,3]", "k = 1: m[1,1] + m[2,3] + 5·4·2 = 0 + 48 + 40 = **88**; k = 2: m[1,2] + m[3,3] + 5·6·2 = 120 + 60 = 180 → **88**, s[1,3] = 1."],
+      ["m[2,4]", "k = 2: 0 + 84 + 4·6·7 = 252; k = 3: m[2,3] + 0 + 4·2·7 = 48 + 56 = **104** → **104**, s[2,4] = 3."],
+      ["m[1,4]", "k = 1: 0 + 104 + 5·4·7 = 244; k = 2: 120 + 84 + 5·6·7 = 414; k = 3: m[1,3] + 0 + 5·2·7 = 88 + 70 = **158** → **158**, s[1,4] = 3."],
+      ["Parenthesization", "s[1,4] = 3 → (A1A2A3)A4; s[1,3] = 1 → A1(A2A3). Optimal order **((A1(A2A3))A4)** with **158** multiplications."],
+      ["Compare", "Left to right ((A1A2)A3)A4 costs 120 + 5·6·2 + 5·2·7 = 120 + 60 + 70 = 250, so the DP order saves 92 multiplications."],
+      ["Complexity", "Three nested loops → **O(n³)** time; tables m and s → **O(n²)** space."],
+    ],
+    table: {
+      head: ["m (s)", "j = 1", "j = 2", "j = 3", "j = 4"],
+      rows: [
+        ["i = 1", "0", "120 (1)", "88 (1)", "**158 (3)**"],
+        ["i = 2", "", "0", "48 (2)", "104 (3)"],
+        ["i = 3", "", "", "0", "84 (3)"],
+        ["i = 4", "", "", "", "0"],
+      ],
+    },
+    end: "Minimum cost = 158 scalar multiplications with the parenthesization ((A1(A2A3))A4).",
+  }, `${END} · Q3(a) · 7 marks`),
+
+  L(58, "recur", "Examine the space and time complexity of the following recursive function:  A(n) { if (n >= 1) { A(n − 1); printf(\"%d\", n); A(n − 1); } }", {
+    def: "A(n) calls **itself twice on n − 1** and does constant work (one comparison and one printf), so its running time follows the recurrence **T(n) = 2T(n − 1) + c**, T(0) = c; its space is the **depth of the recursion stack**.",
+    visual: "daa-calltree",
+    points: [
+      ["Recurrence", "T(n) = 2T(n − 1) + c for n ≥ 1, and T(0) = c (the if-test fails and A returns)."],
+      ["Iterate", "T(n) = 2T(n − 1) + c = 2[2T(n − 2) + c] + c = 4T(n − 2) + 2c + c = 8T(n − 3) + 4c + 2c + c = … = **2ᵏT(n − k) + c(2ᵏ − 1)**."],
+      ["Base case", "Put k = n: T(n) = 2ⁿT(0) + c(2ⁿ − 1) = c·2ⁿ + c·2ⁿ − c = c(2ⁿ⁺¹ − 1)."],
+      ["Time", "**T(n) = O(2ⁿ)**: there are 2ⁿ⁺¹ − 1 calls in the binary call tree and 2ⁿ − 1 printf statements."],
+      ["Trace n = 3", "A(3) → A(2), print 3, A(2); output **1 2 1 3 1 2 1** (7 = 2³ − 1 prints) from 15 calls."],
+      ["Space", "Only one root-to-leaf path of the call tree is on the stack at a time: A(n), A(n − 1), …, A(0) → **n + 1 frames** of k bytes → **S(n) = O(n)**."],
+    ],
+    table: {
+      head: ["n", "Calls (2ⁿ⁺¹ − 1)", "Prints (2ⁿ − 1)", "Max stack depth (n + 1)"],
+      rows: [
+        ["1", "3", "1", "2"],
+        ["2", "7", "3", "3"],
+        ["3", "15", "7", "4"],
+        ["n", "2ⁿ⁺¹ − 1", "2ⁿ − 1", "n + 1"],
+      ],
+    },
+    end: "Time complexity O(2ⁿ) (exponential, the tree doubles at every level); space complexity O(n) (the recursion depth).",
+  }, `${END} · Q3(b) · 7 marks`),
+
+  L(46, "dp", "Differentiate between divide and conquer and dynamic programming approach. Find the LCS of the given two strings: X = ⟨phillipines⟩ and Y = ⟨phillips⟩.", {
+    def: "**Divide & conquer** splits a problem into **independent** sub-problems and solves each recursively; **dynamic programming** is used when the sub-problems **overlap**: each is solved once and stored in a table. LCS is solved by DP with c[i, j] = 0 if i = 0 or j = 0; **c[i−1, j−1] + 1** if xᵢ = yⱼ (↖); else **max(c[i−1, j], c[i, j−1])** (↑ / ←).",
+    visual: "daa-lcs",
+    points: [
+      ["D&C vs DP: sub-problems", "D&C: independent, so repeated parts are recomputed (eg. fib by D&C is O(2ⁿ)). DP: overlapping, each solved once (fib by DP is O(n))."],
+      ["D&C vs DP: method", "D&C works top-down by recursion with no table. DP works bottom-up (or memoised) with a lookup table and needs optimal substructure."],
+      ["D&C vs DP: examples", "D&C: merge sort, quick sort, binary search. DP: LCS, 0/1 knapsack, matrix chain, Floyd-Warshall."],
+      ["LCS setup", "X = P H I L L I P I N E S (m = 11), Y = P H I L L I P S (n = 8): a 12 × 9 table c, with row 0 and column 0 all 0."],
+      ["Filling rows 1–7", "x₁…x₇ = PHILLIP equals y₁…y₇, so every matching cell takes ↖ +1 and the diagonal runs c[1,1] = 1, c[2,2] = 2, …, **c[7,7] = 7**."],
+      ["Rows 8–10 (I, N, E)", "No new match with the last column S: c[8..10, 8] copy 7 from above (↑)."],
+      ["Row 11 (S)", "x₁₁ = S = y₈ → c[11, 8] = c[10, 7] + 1 = **8** (↖)."],
+      ["Trace back", "From c[11, 8]: ↖ S, then ↑ through E, N, I to c[7, 7], then ↖ P, I, L, L, I, H, P. Reading forwards: **LCS = PHILLIPS, length 8**."],
+    ],
+    table: {
+      head: ["Divide & conquer", "Dynamic programming"],
+      rows: [
+        ["Independent sub-problems", "Overlapping sub-problems"],
+        ["Top-down recursion, no table", "Bottom-up table (or memoisation)"],
+        ["May recompute the same sub-problem", "Each sub-problem solved once"],
+        ["*Eg:* merge sort, binary search", "*Eg:* LCS, 0/1 knapsack, MCM"],
+      ],
+    },
+    end: "LCS(phillipines, phillips) = **PHILLIPS** of length 8, found in O(mn) = O(11 × 8) steps by DP.",
+  }, `${END} · Q3(c) · 7 marks`),
+
+  L(49, "greedy", "Differentiate between greedy and dynamic programming methods of problem solving. Analyze the codes generated for the given set of characters using the Huffman coding technique: A 24, B 12, C 10, D 8, E 8.", {
+    def: "A **greedy** method makes the **locally best choice** at each step and never reconsiders it; **dynamic programming** examines the sub-problems, **stores their answers** and builds the optimum from them. **Huffman coding** is greedy: it repeatedly merges the two least-frequent nodes to build an optimal **prefix code**.",
+    visual: "daa-huffman",
+    points: [
+      ["Greedy vs DP: choice", "Greedy: one choice per step, made before solving sub-problems, no backtracking. DP: tries all choices of a sub-problem and keeps the best."],
+      ["Greedy vs DP: guarantee", "Greedy is optimal only with the greedy-choice property (fractional knapsack, Huffman, Dijkstra). DP is always optimal when optimal substructure holds (0/1 knapsack, LCS)."],
+      ["Greedy vs DP: cost", "Greedy is faster and uses little memory; DP uses a table, so more memory and usually more time."],
+      ["Huffman: sort", "Queue by frequency: D 8, E 8, C 10, B 12, A 24 (total 62)."],
+      ["Merges", "D8 + E8 = **16**; C10 + B12 = **22**; 16 + 22 = **38**; A24 + 38 = **62** (root). Left edge 0, right edge 1."],
+      ["Codes", "**A = 0, D = 100, E = 101, C = 110, B = 111**: the most frequent character A gets a 1-bit code, and no code is a prefix of another."],
+      ["Analysis", "Bits = 24·1 + 12·3 + 10·3 + 8·3 + 8·3 = 24 + 36 + 30 + 24 + 24 = **138 bits**, average 138/62 ≈ **2.23 bits/char**. A fixed-length code needs ⌈log₂5⌉ = 3 bits → 62 × 3 = **186 bits**, so Huffman saves 48 bits (≈ 26%)."],
+      ["Complexity", "n − 1 merges with a min-heap → **O(n log n)**."],
+    ],
+    table: {
+      head: ["Char", "Freq", "Code", "Length", "Freq × length"],
+      rows: [
+        ["A", "24", "0", "1", "24"],
+        ["B", "12", "111", "3", "36"],
+        ["C", "10", "110", "3", "30"],
+        ["D", "8", "100", "3", "24"],
+        ["E", "8", "101", "3", "24"],
+        ["Total", "62", "", "", "**138**"],
+      ],
+    },
+    end: "Huffman's greedy merging gives 138 bits against 186 for a fixed 3-bit code; DP is not needed because the greedy choice (merge the two rarest) is always safe here.",
+  }, `${END} · Q4(a) · 7 marks`),
+
+  L(51, "back", "Explain the utility of backtracking procedure citing the example of 4-queen problem along with its solution.", {
+    def: "**Backtracking** builds a solution one component at a time and **abandons a partial solution as soon as it breaks a constraint**, returning (backtracking) to the previous step to try the next option. It searches a **state-space tree** depth-first and prunes dead branches.",
+    intro: "**4-queens problem**: place 4 queens on a 4 × 4 board so that no two share a **row, column or diagonal**.",
+    visual: "daa-queens",
+    points: [
+      ["Utility", "It avoids generating all 4⁴ = 256 (or 4! = 24) complete boards: an invalid partial board is dropped at once. It finds one or all solutions of constraint problems: N-queens, sum of subsets, graph colouring, Hamiltonian cycle, Sudoku."],
+      ["Algorithm", "1) Place queens one per row, from row 1. 2) In the current row try columns 1…4; if a square is safe (no queen in the same column or diagonal), place the queen and go to the next row. 3) If no column is safe, remove the previous queen (backtrack) and move it to its next column. 4) When all 4 rows are filled, report the solution."],
+      ["Safety test", "Queens (i, j) and (k, l) clash if j = l (same column) or |i − k| = |j − l| (same diagonal)."],
+      ["Trace: Q1 at (1,1)", "Q2 → (2,3); row 3 has no safe square → backtrack, Q2 → (2,4); Q3 → (3,2); row 4 has no safe square → backtrack; Q3, Q2 exhausted → Q1 must move."],
+      ["Trace: Q1 at (1,2)", "Q2 → (2,4); Q3 → (3,1); Q4 → (4,3): all safe → **solution**."],
+      ["Solutions", "(x₁, x₂, x₃, x₄) = **(2, 4, 1, 3)**, and its mirror image **(3, 1, 4, 2)**."],
+      ["Complexity", "Worst case O(n!) placements, but pruning explores only a small part of the tree; board space O(n²) (or O(n) for the column vector)."],
+    ],
+    table: {
+      head: ["Row", "Q1", "Q2", "Q3", "Q4"],
+      rows: [
+        ["Solution 1 (columns)", "2", "4", "1", "3"],
+        ["Solution 2 (columns)", "3", "1", "4", "2"],
+      ],
+    },
+    end: "Backtracking solves 4-queens after only a few dead ends, giving the placements (2, 4, 1, 3) and (3, 1, 4, 2).",
+  }, `${END} · Q4(b) · 7 marks`),
+
+  L(54, "graph", "Apply the Bellman-Ford algorithm for finding shortest paths on the given graph considering s (vertex 1) as the source. Clearly show each step of computation including relaxation. Edges: 1→2 (6), 1→3 (5), 2→4 (−1), 3→2 (−2), 3→4 (4), 3→5 (3), 4→5 (3).", {
+    def: "**Bellman-Ford** finds single-source shortest paths even with **negative edge weights** by **relaxing every edge |V| − 1 times**: relax(u, v): **if d[v] > d[u] + w(u, v) then d[v] = d[u] + w(u, v)**. A further improvement after |V| − 1 rounds means a negative cycle.",
+    intro: "|V| = 5, so at most 4 rounds. Edge order: (1,2), (1,3), (2,4), (3,2), (3,4), (3,5), (4,5). Initialise **d[1] = 0**, d[2] = d[3] = d[4] = d[5] = ∞.",
+    visual: "daa-bellman",
+    points: [
+      ["Round 1", "(1,2): d2 = min(∞, 0 + 6) = **6**; (1,3): d3 = min(∞, 0 + 5) = **5**; (2,4): d4 = min(∞, 6 − 1) = **5**; (3,2): d2 = min(6, 5 − 2) = **3**; (3,4): min(5, 5 + 4 = 9) = 5; (3,5): d5 = min(∞, 5 + 3) = **8**; (4,5): min(8, 5 + 3 = 8) = 8."],
+      ["After round 1", "d = (0, 3, 5, 5, 8)."],
+      ["Round 2", "(1,2): min(3, 6) = 3; (1,3): 5; (2,4): d4 = min(5, 3 − 1) = **2**; (3,2): min(3, 3) = 3; (3,4): min(2, 9) = 2; (3,5): min(8, 8) = 8; (4,5): d5 = min(8, 2 + 3) = **5**."],
+      ["After round 2", "d = (0, 3, 5, 2, 5)."],
+      ["Round 3", "No edge relaxes → stop early (round 4 is not needed)."],
+      ["Negative-cycle check", "One more pass over all edges changes nothing → **no negative cycle**."],
+      ["Shortest paths", "d2 = 3 (1→3→2), d3 = 5 (1→3), **d4 = 2 (1→3→2→4)**, d5 = 5 (1→3→2→4→5)."],
+      ["Complexity", "(|V| − 1) rounds × |E| edges → **O(V·E)** = O(5 × 7) here; space O(V)."],
+    ],
+    table: {
+      head: ["Round", "d[1]", "d[2]", "d[3]", "d[4]", "d[5]"],
+      rows: [
+        ["Init", "0", "∞", "∞", "∞", "∞"],
+        ["1", "0", "3", "5", "5", "8"],
+        ["2", "0", "3", "5", "2", "5"],
+        ["3", "0", "3", "5", "2", "5 (no change)"],
+      ],
+    },
+    end: "Final shortest distances from s = 1: 0, 3, 5, 2, 5 for vertices 1–5; the negative edges 3→2 and 2→4 make the paths through 2 cheaper, which Bellman-Ford finds and Dijkstra could miss.",
+  }, `${END} · Q4(c) · 7 marks`),
+
+  L(33, "np", "Illustrate P, NP, NP-hard and NP-complete problems. Travelling Salesman Problem is NP-hard. Justify.", {
+    def: "**Complexity classes** group **decision problems** by how hard they are to solve or verify. A problem is **polynomial** if it can be solved in O(nᵏ) time for some constant k.",
+    visual: "daa-pnp",
+    points: [
+      ["P", "Problems **solvable** in polynomial time by a deterministic algorithm. *Eg:* sorting, binary search, shortest path (Dijkstra), MST."],
+      ["NP", "Problems whose proposed solution (certificate) can be **verified** in polynomial time; finding it may take longer. **P ⊆ NP**. *Eg:* Sudoku, subset sum, Hamiltonian cycle."],
+      ["NP-hard", "A problem L is NP-hard if **every NP problem reduces to L in polynomial time**: it is at least as hard as the hardest NP problems and need not be in NP. *Eg:* TSP optimisation, halting problem."],
+      ["NP-complete", "Problems that are **in NP and NP-hard**. If any one is solved in polynomial time then P = NP. *Eg:* SAT, Hamiltonian cycle, 0/1 knapsack (decision)."],
+      ["TSP is in NP (decision form)", "“Is there a tour of cost ≤ k?” Given a tour, check that it visits every city once and that its cost is ≤ k in **O(n)** → verifiable in polynomial time."],
+      ["Reduction from Hamiltonian cycle", "Given a graph G with n vertices, build a complete graph with cost **1 for edges of G** and **2 for non-edges** (O(n²) time). G has a Hamiltonian cycle **⇔** there is a tour of cost **≤ n**."],
+      ["Conclusion", "Hamiltonian cycle is NP-complete and reduces to TSP in polynomial time, so **TSP is NP-hard** (its decision version is NP-complete). No polynomial algorithm is known; brute force tries (n − 1)! tours."],
+    ],
+    table: {
+      head: ["Class", "Solvable in poly time?", "Verifiable in poly time?", "Example"],
+      rows: [
+        ["P", "Yes", "Yes", "Sorting, MST"],
+        ["NP", "Not known", "Yes", "Subset sum"],
+        ["NP-complete", "Not known", "Yes", "SAT, Hamiltonian cycle"],
+        ["NP-hard", "Not known", "Not necessarily", "TSP (optimisation)"],
+      ],
+    },
+    end: "P ⊆ NP, NP-complete = NP ∩ NP-hard, and TSP is NP-hard because the NP-complete Hamiltonian-cycle problem reduces to it in polynomial time.",
+  }, `${END} · Q5(a) · 7 marks`),
+
+  L(59, "dac", "Distinguish between linear search and binary search algorithms. Examine the binary search procedure with an example and also by writing its algorithm.", {
+    def: "**Linear search** checks the elements **one by one** from the start until x is found: O(n), works on any array. **Binary search** works on a **sorted** array: it compares x with the **middle** element and discards half of the array each time: O(log n).",
+    visual: "daa-binary",
+    points: [
+      ["Algorithm", "BinarySearch(a, n, x): lb ← 0; ub ← n − 1; while lb ≤ ub: mid ← ⌊(lb + ub)/2⌋; if a[mid] = x return mid; else if x > a[mid] lb ← mid + 1; else ub ← mid − 1; end while; return −1 (not found)."],
+      ["Example", "a = [10, 20, 30, 40, 50, 60, 70, 80, 90] (n = 9), x = 30."],
+      ["Pass 1", "lb = 0, ub = 8, mid = 4: a[4] = 50; 30 < 50 → **ub = 3**."],
+      ["Pass 2", "lb = 0, ub = 3, mid = 1: a[1] = 20; 30 > 20 → **lb = 2**."],
+      ["Pass 3", "lb = 2, ub = 3, mid = 2: a[2] = 30 = x → **found at index 2** after 3 comparisons (linear search also needs 3 here, but 9 for x = 90 against binary search's 4)."],
+      ["Unsuccessful search", "x = 35: mid = 4 (50) → ub = 3; mid = 1 (20) → lb = 2; mid = 2 (30) → lb = 3; mid = 3 (40) → ub = 2; lb > ub → **not found** in 4 comparisons."],
+      ["Complexity", "T(n) = T(n/2) + c → **O(log n)** worst/average, O(1) best; space O(1) iterative, O(log n) recursive."],
+    ],
+    table: {
+      head: ["Point", "Linear search", "Binary search"],
+      rows: [
+        ["Input", "Sorted or unsorted", "Must be sorted"],
+        ["Method", "Sequential, one by one", "Divide and conquer: halve the range"],
+        ["Best case", "O(1) (first element)", "O(1) (middle element)"],
+        ["Worst case", "O(n)", "O(log n)"],
+        ["Data structure", "Array or linked list", "Array (random access)"],
+        ["n = 10⁶ worst case", "10⁶ comparisons", "≈ 20 comparisons"],
+      ],
+    },
+    end: "Linear search is simple and needs no sorting but is O(n); binary search needs sorted, random-access data but finds x in O(log n).",
+  }, `${END} · Q5(b) · 7 marks`),
+
+  L(60, "np", "Construct an approximation algorithm for the Travelling Salesman problem. Explain each step of it with a suitable example. Show its complexity.", {
+    def: "An **approximation algorithm** returns a near-optimal answer in polynomial time with a proven bound. For TSP whose costs obey the **triangle inequality** c(u, w) ≤ c(u, v) + c(v, w), the **MST-based algorithm (APPROX-TSP-TOUR)** gives a tour **at most twice the optimal cost** (ratio bound 2).",
+    visual: "daa-tsp-approx",
+    points: [
+      ["Algorithm", "APPROX-TSP-TOUR(G, c): 1) select a vertex r as the root; 2) compute a minimum spanning tree T of G from r with **Prim's algorithm**; 3) let H be the list of vertices in **preorder** (DFS) walk of T; 4) return the Hamiltonian cycle that visits H in order and returns to r."],
+      ["Example", "Cities A–E with costs AB 30, AC 10, AD 30, AE 60, BC 30, BD 10, BE 30, CD 30, CE 50, DE 40 (metric); root A."],
+      ["Step 1: MST (Prim)", "A–C 10, A–B 30, B–D 10, B–E 30 → **c(T) = 80**."],
+      ["Step 2: preorder walk", "A's children B, C; B's children D, E → preorder **A, B, D, E, C**. The full walk A B D B E B A C A costs 2 × 80 = 160."],
+      ["Step 3: shortcut", "Skip cities already visited (triangle inequality: a shortcut never costs more) → tour **A → B → D → E → C → A** = 30 + 10 + 40 + 50 + 10 = **140**."],
+      ["Check", "Optimal tour A → C → E → B → D → A = 10 + 50 + 30 + 10 + 30 = **130**; 140 ≤ 2 × 130 (ratio 1.08)."],
+      ["Why ≤ 2 × OPT", "Removing one edge of the optimal tour H* gives a spanning tree, so c(T) ≤ c(H*). The full walk costs 2c(T), and shortcuts do not increase it: c(H) ≤ 2c(T) ≤ **2c(H*)**."],
+      ["Complexity", "Prim with an adjacency matrix O(V²) + preorder walk O(V) → **O(V²)** (O(E log V) with a heap), against O(n!) for brute force."],
+    ],
+    table: {
+      head: ["", "Edges / order", "Cost"],
+      rows: [
+        ["MST (Prim from A)", "AC, AB, BD, BE", "80"],
+        ["Full walk", "A B D B E B A C A", "160"],
+        ["Approx tour", "A → B → D → E → C → A", "140"],
+        ["Optimal tour", "A → C → E → B → D → A", "130"],
+      ],
+    },
+    end: "The MST + preorder heuristic runs in O(V²) and always returns a tour within 2 × the optimal cost when the triangle inequality holds (here 140 against 130).",
+  }, `${END} · Q5(c) · 7 marks`),
 
   /* ================================================================ MID-SEM MARCH 2026 */
   S(11, "basics", "Illustrate the tradeoff between space and time complexity, citing suitable examples.", {
@@ -410,16 +663,6 @@ const questions: Question[] = [
       ],
     },
   }),
-  S(33, "np", "What are P, NP, NP-hard and NP-complete problems? What is the relation between P and NP?", {
-    def: "**Complexity classes** group **decision problems** (yes/no answers) by how hard they are to solve or to verify.",
-    visual: "daa-pnp",
-    list: [
-      "**P**: solvable in polynomial time (eg. sorting, shortest path).",
-      "**NP**: a given solution can be **verified** in polynomial time, though finding one may not be (eg. Sudoku, subset-sum).",
-      "**NP-hard**: at least as hard as the hardest NP problem. **NP-complete**: both in NP and NP-hard (eg. SAT, TSP decision).",
-      "Relation: **P ⊆ NP**, since anything solvable in polynomial time is verifiable in polynomial time; whether P = NP is unknown.",
-    ],
-  }),
   S(34, "back", "Differentiate between backtracking and branch & bound.", {
     def: "Both search a **state-space tree** of partial solutions; **backtracking** explores it depth-first and abandons infeasible branches, while **branch & bound** computes a **bound (cost)** for each node, expands the most promising one and prunes nodes that cannot beat the best answer.",
     visual: "daa-bt-bb",
@@ -606,44 +849,6 @@ const questions: Question[] = [
     ],
     end: "By trading one block multiplication for extra additions, Strassen's method lowers matrix multiplication from Θ(n³) to Θ(n^2.81).",
   }),
-  L(45, "dp", "Explain matrix chain multiplication using dynamic programming with an example.", {
-    def: "**Matrix chain multiplication (MCM)**: given a chain A₁A₂…Aₙ where Aᵢ is pᵢ₋₁ × pᵢ, find the **parenthesization (order) that needs the minimum number of scalar multiplications**. Every order gives the same product, but not the same cost.",
-    intro: "*Why order matters:* A₁ (10×20), A₂ (20×30), A₃ (30×5): (A₁A₂)A₃ = 10·20·30 + 10·30·5 = 6000 + 1500 = 7500, but A₁(A₂A₃) = 20·30·5 + 10·20·5 = 3000 + 1000 = 4000.",
-    visual: "daa-mcm",
-    points: [
-      ["Recurrence", "m[i, i] = 0; **m[i, j] = min over i ≤ k < j of { m[i, k] + m[k + 1, j] + pᵢ₋₁·pₖ·pⱼ }**; s[i, j] = the k that gives the minimum."],
-      ["Example", "A₁ 30×1, A₂ 1×40, A₃ 40×10, A₄ 10×25 → p = (30, 1, 40, 10, 25)."],
-      ["Chain length 2", "m[1,2] = 30·1·40 = 1200; m[2,3] = 1·40·10 = 400; m[3,4] = 40·10·25 = 10000."],
-      ["Chain length 3", "m[1,3] = min(k=1: 0 + 400 + 30·1·10 = **700**, k=2: 1200 + 0 + 30·40·10 = 13200) = 700, s = 1. m[2,4] = min(k=2: 0 + 10000 + 1·40·25 = 11000, k=3: 400 + 0 + 1·10·25 = **650**) = 650, s = 3."],
-      ["Chain length 4", "m[1,4] = min(k=1: 0 + 650 + 30·1·25 = **1400**, k=2: 1200 + 10000 + 30·40·25 = 41200, k=3: 700 + 0 + 30·10·25 = 8200) = **1400**, s[1,4] = 1."],
-      ["Parenthesization", "s[1,4] = 1 → A₁(A₂A₃A₄); s[2,4] = 3 → (A₂A₃)A₄; so **A₁((A₂A₃)A₄)** with **1400** multiplications."],
-      ["Complexity", "Three nested loops (chain length, i, k) → **T(n) = O(n³)**; tables m and s → **S(n) = O(n²)**."],
-    ],
-    table: {
-      head: ["m[i, j]", "j = 1", "j = 2", "j = 3", "j = 4"],
-      rows: [
-        ["i = 1", "0", "1200", "700", "1400"],
-        ["i = 2", "", "0", "400", "650"],
-        ["i = 3", "", "", "0", "10000"],
-        ["i = 4", "", "", "", "0"],
-      ],
-    },
-    end: "DP fills the m table diagonal by diagonal so each sub-chain is costed once; the s table then prints the optimal brackets.",
-  }),
-  L(46, "dp", "Explain the longest common subsequence (LCS) problem. Find the LCS of X = ⟨A, B, C, B, D, A, B⟩ and Y = ⟨B, D, C, A, B, A⟩.", {
-    def: "A **subsequence** is obtained from a sequence by leaving out some elements without changing the order. Given X = ⟨x₁…xₘ⟩ and Y = ⟨y₁…yₙ⟩, the **LCS problem** is to find a **common subsequence of maximum length**.",
-    visual: "daa-lcs",
-    points: [
-      ["Optimal substructure", "If xₘ = yₙ, then zₖ = xₘ = yₙ and Zₖ₋₁ is an LCS of Xₘ₋₁ and Yₙ₋₁. If xₘ ≠ yₙ, Z is an LCS of (Xₘ₋₁, Y) or of (X, Yₙ₋₁), whichever is longer."],
-      ["Recursive formula", "c[i, j] = 0 if i = 0 or j = 0; **c[i−1, j−1] + 1** if xᵢ = yⱼ (↖); **max(c[i−1, j], c[i, j−1])** if xᵢ ≠ yⱼ (↑ or ←)."],
-      ["LCS-length algorithm", "Fill row 0 and column 0 with 0; for i = 1..m, for j = 1..n apply the formula and store the arrow in b[i, j]; return c and b."],
-      ["Example table", "X = ABCBDAB along the rows, Y = BDCABA along the columns; the last cell **c[7, 6] = 4**."],
-      ["Trace back (Print-LCS)", "Start at c[7, 6] and follow the arrows: ↖ means the letter is in the LCS, ↑ go up, ← go left. The ↖ cells read **B, C, B, A**."],
-      ["Answer", "Length of LCS = **4**, LCS = **BCBA**."],
-      ["Complexity", "Filling the (m + 1) × (n + 1) table: **T = O(mn)**, space **O(mn)**; printing the LCS takes O(m + n)."],
-    ],
-    end: "LCS has overlapping sub-problems and optimal substructure, so DP solves it in O(mn) instead of checking all 2ᵐ subsequences of X.",
-  }),
   L(47, "dp", "Solve the 0/1 knapsack problem using dynamic programming: W = 10, values (10, 40, 30, 50), weights (5, 4, 6, 3).", {
     def: "**0/1 knapsack**: given n items with values vᵢ and weights wᵢ and a bag of capacity W, choose a subset T ⊆ {1 … n} that **maximises Σvᵢ subject to Σwᵢ ≤ W**; each item is either taken whole (1) or left (0).",
     visual: "daa-ks01",
@@ -693,32 +898,6 @@ const questions: Question[] = [
     },
     end: "Taking the highest profit-per-kg first and filling the rest with a fraction gives the maximum profit 270; this greedy rule is optimal only because items can be broken.",
   }),
-  L(49, "greedy", "Explain Huffman coding with an example: characters A, B, C, D, E, F with frequencies 25, 15, 10, 5, 20, 13.", {
-    def: "**Huffman coding** is a greedy algorithm that builds an **optimal variable-length prefix code** for data compression: frequent characters get short codewords, rare ones long codewords, and **no codeword is a prefix of another**.",
-    visual: "daa-huffman",
-    points: [
-      ["Why prefix codes", "With A = 00, B = 01, C = 0100, the bits 0100… could be B followed by A or the start of C: B is a prefix of C, so decoding is ambiguous. A prefix code decodes uniquely."],
-      ["Method", "1) Make a leaf for every character with its frequency (min-priority queue). 2) Remove the two nodes of lowest frequency. 3) Join them under a new node whose frequency is their sum. 4) Repeat until one root is left (|C| − 1 merges). Label left edges 0 and right edges 1."],
-      ["Merges", "D5 + C10 = 15; F13 + B15 = 28; DC15 + E20 = 35; A25 + FB28 = 53; DCE35 + AFB53 = 88 (root)."],
-      ["Codes", "D = 000, C = 001, E = 01, A = 10, F = 110, B = 111."],
-      ["Bits needed", "Σ f × length = 25·2 + 15·3 + 10·3 + 5·3 + 20·2 + 13·3 = **219 bits**, against 88 × 3 = 264 bits for a fixed 3-bit code."],
-      ["Algorithm", "Huffman(C): n = |C|; Q = C; for i = 1 to n − 1: z = allocate_node(); x = left[z] = extract_min(Q); y = right[z] = extract_min(Q); f[z] = f[x] + f[y]; insert(Q, z); return extract_min(Q)."],
-      ["Complexity", "n − 1 merges, each with O(log n) heap operations → **T(n) = O(n log n)**, S(n) = O(n)."],
-    ],
-    table: {
-      head: ["Character", "Frequency", "Code", "Bits × frequency"],
-      rows: [
-        ["A", "25", "10", "50"],
-        ["B", "15", "111", "45"],
-        ["C", "10", "001", "30"],
-        ["D", "5", "000", "15"],
-        ["E", "20", "01", "40"],
-        ["F", "13", "110", "39"],
-        ["Total", "88", "", "**219**"],
-      ],
-    },
-    end: "Always merging the two rarest nodes gives an optimal prefix code: 219 bits instead of 264 here, about 17% smaller.",
-  }),
   L(50, "greedy", "Explain job sequencing with deadlines. Solve for J1–J6 with deadlines (5, 3, 3, 2, 4, 2) and profits (200, 180, 190, 300, 120, 100).", {
     def: "**Job sequencing with deadlines**: every job has a deadline and a profit that is earned only if the job is completed by its deadline. With **one processor** and **1 unit of time per job**, find the schedule that **maximises the total profit**.",
     visual: "daa-jobseq",
@@ -736,20 +915,6 @@ const questions: Question[] = [
       rows: [["Job", "J2", "J4", "J3", "J5", "J1"], ["Profit", "180", "300", "190", "120", "200"]],
     },
     end: "Scheduling the most profitable jobs first, each as late as its deadline allows, keeps early slots free for others and gives the maximum profit 990.",
-  }),
-  L(51, "back", "Explain backtracking. Solve the 4-queens problem using backtracking.", {
-    def: "**Backtracking** builds a solution one component at a time and **abandons (backtracks from) a partial solution as soon as it cannot lead to a valid complete solution**, returning to the previous step to try the next option.",
-    intro: "**N-queens problem**: place N queens on an N × N chessboard so that no queen attacks another, ie. no two queens in the same row, column or diagonal.",
-    visual: "daa-queens",
-    points: [
-      ["Small N", "N = 1: trivial. N = 2 and N = 3: no solution (the second queen is always attacked). Solutions exist from N = 4."],
-      ["Algorithm", "1) Place queens one per row (or column), starting from the first. 2) If all queens are placed, print the solution. 3) Else try every column of the current row; if a square is safe, place the queen and solve the rest recursively. 4) If that leads to a solution return true; else remove the queen (backtrack, mark the cell 0) and try the next column. 5) If no column works, return false."],
-      ["Trace: Q1 in column 1", "Q1 (1,1) → Q2 (2,3) → Q3 has no safe square → backtrack, Q2 → (2,4) → Q3 (3,2) → Q4 has no safe square → backtrack until Q1 must move."],
-      ["Trace: Q1 in column 2", "Q1 (1,2) → Q2 (2,4) → Q3 (3,1) → Q4 (4,3): all safe."],
-      ["Solution", "(Q1, Q2, Q3, Q4) = **(2, 4, 1, 3)**; its mirror image **(3, 1, 4, 2)** is the second solution."],
-      ["Complexity", "N choices per level, pruned by the safety check → **T(n) = Θ(n!)**; board **S(n) = Θ(n²)**."],
-    ],
-    end: "Backtracking avoids building complete boards that are already invalid: as soon as a queen is attacked it undoes the last choice, so 4-queens is solved after only a few dead ends.",
   }),
   L(52, "graph", "Explain BFS and DFS graph traversal algorithms with examples.", {
     def: "**Graph traversal** visits every vertex of a graph G(V, E) exactly once from a source vertex. **BFS** visits level by level using a **queue**; **DFS** goes as deep as possible first using a **stack** (or recursion).",
@@ -800,21 +965,6 @@ const questions: Question[] = [
     },
     end: "By always finalising the closest unfinished vertex, Dijkstra finds all shortest distances from the source in O(V²) or O(E log V), provided no edge is negative.",
   }),
-  L(54, "graph", "Explain the Bellman-Ford algorithm with an example. How does it handle negative edges?", {
-    def: "**Bellman-Ford** solves the **single-source shortest path** problem even when some edge weights are **negative**, by relaxing **every edge |V| − 1 times**; it also **detects negative-weight cycles**.",
-    visual: "daa-bellman",
-    points: [
-      ["Why needed", "Dijkstra fails with negative weights and never revisits a finalised vertex. Bellman-Ford keeps relaxing, changing a distance whenever a vertex is reached again by a cheaper path."],
-      ["Algorithm", "Bellman-Ford(G, w, s): 1. Initialise-single-source(G, s). 2. for i ← 1 to |V| − 1: 3. for each edge (u, v) ∈ E: 4. relax(u, v, w). 5. for each edge (u, v) ∈ E: 6. if d[v] > d[u] + w(u, v) return FALSE (negative cycle). 7. return TRUE."],
-      ["Example", "7 vertices, edges (1,2) 6, (1,3) 5, (1,4) 5, (2,5) −1, (3,2) −2, (3,5) 1, (4,3) −2, (4,6) −1, (5,7) 3, (6,7) 3; source 1."],
-      ["Round 1", "d2 = 6, d3 = 5, d4 = 5, d5 = 5; then (3,2): 5 − 2 = 3; (4,3): 5 − 2 = 3; d6 = 4, d7 = 7 → **0, 3, 3, 5, 5, 4, 7**."],
-      ["Round 2", "(2,5): 3 − 1 = 2; (3,2): 3 − 2 = 1; (5,7): 2 + 3 = 5 → **0, 1, 3, 5, 2, 4, 5**."],
-      ["Rounds 3–4", "(2,5): 1 − 1 = 0; (5,7): 0 + 3 = 3 → **0, 1, 3, 5, 0, 4, 3**. Round 4 changes nothing → stop."],
-      ["Result", "From 1: **d2 = 1, d3 = 3, d4 = 5, d5 = 0, d6 = 4, d7 = 3**."],
-      ["Complexity", "(|V| − 1) rounds × |E| edges → **O(V·E)**; space O(V)."],
-    ],
-    end: "Relaxing all edges V − 1 times lets cheaper paths through negative edges propagate, and one extra round reveals any negative cycle, at the cost of O(VE) time instead of Dijkstra's O(V²).",
-  }),
   L(55, "graph", "Explain the Floyd-Warshall algorithm for the all-pairs shortest path problem with an example.", {
     def: "**Floyd-Warshall** is a **dynamic-programming** algorithm that finds the **shortest paths between every pair of vertices** of a weighted graph (negative edges allowed, no negative cycles).",
     visual: "daa-floyd",
@@ -863,30 +1013,35 @@ export const daa: SubjectContent = {
     must: {
       basics: ids(9, 36),
       asym: ids(16),
-      recur: ids(10, 17, 38),
+      recur: ids(10, 57, 58, 38),
       brute: ids(39, 40),
-      dac: ids(18, 41, 42),
+      dac: ids(59, 18, 41, 42),
       dp: ids(45, 46, 47),
-      greedy: ids(48, 49, 50),
-      graph: ids(53, 54, 55),
+      greedy: ids(49, 48, 50),
+      graph: ids(54, 53, 55),
       back: ids(51, 56),
+      np: ids(33, 60),
     },
   },
   scheme: {
     total: 70,
     time: "3 hours",
     rows: [
-      { label: "Section A · Compulsory", calc: "2 marks × 8", marks: 16, note: "Answer all, maximum 50 words each: definition + 2–3 points or a short worked calculation (June 2026 paper)" },
-      { label: "Section B · Descriptive", calc: "6 marks × 9", marks: 54, note: "“Answer any two” parts of 6 marks (Q2 of the June 2026 paper). Page 2 of that paper wasn't photographed, so the rest of this split is assumed. Write the 5-mark format here: definition, steps, worked example, complexity" },
+      { label: "Section A · Compulsory", calc: "2 marks × 8", marks: 16, note: "Answer all, maximum 50 words each: definition + 2–3 points or a short worked calculation" },
+      { label: "Section B · Q2", calc: "6 marks × 2 (any 2 of 3)", marks: 12, note: "Complexity, notations and recurrences: write the 5-mark format (definition, steps, worked example, result)" },
+      { label: "Section B · Q3–Q5", calc: "7 marks × 2 × 3 (any 2 of 3 in each)", marks: 42, note: "DP, greedy, backtracking, graphs, searching, NP and TSP: show every step of the calculation (tables, relaxations, trees) and the complexity" },
     ],
   },
   papers: [
     {
       id: "end26",
-      title: "End-sem June 2026 (page 1, actual)",
+      title: "End-sem June 2026 (actual)",
       sections: [
         { label: "Section A", instruction: "Answer all (max 50 words)", marks: "2 × 8 = 16", ids: ids(1, 2, 3, 4, 5, 6, 7, 8) },
-        { label: "Q2", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(9, 10) },
+        { label: "Q2", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(9, 10, 57) },
+        { label: "Q3", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(45, 58, 46) },
+        { label: "Q4", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(49, 51, 54) },
+        { label: "Q5", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(33, 59, 60) },
       ],
     },
     {
@@ -901,24 +1056,22 @@ export const daa: SubjectContent = {
       id: "a",
       title: "Model paper · Set A",
       sections: [
-        { label: "Section A", instruction: "Answer all (max 50 words)", marks: "2 × 8 = 16", ids: ids(19, 20, 21, 22, 29, 30, 32, 33) },
+        { label: "Section A", instruction: "Answer all (max 50 words)", marks: "2 × 8 = 16", ids: ids(19, 21, 22, 24, 27, 29, 31, 34) },
         { label: "Q2", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(36, 37, 38) },
-        { label: "Q3", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(39, 41, 42) },
-        { label: "Q4", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(45, 46, 47) },
-        { label: "Q5", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(48, 49, 50) },
-        { label: "Q6", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(51, 53, 55) },
+        { label: "Q3", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(47, 41, 42) },
+        { label: "Q4", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(48, 50, 53) },
+        { label: "Q5", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(55, 56, 44) },
       ],
     },
     {
       id: "b",
       title: "Model paper · Set B",
       sections: [
-        { label: "Section A", instruction: "Answer all (max 50 words)", marks: "2 × 8 = 16", ids: ids(23, 24, 25, 26, 27, 28, 31, 34) },
-        { label: "Q2", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(9, 10, 17) },
-        { label: "Q3", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(18, 40, 43) },
-        { label: "Q4", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(44, 47, 46) },
-        { label: "Q5", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(49, 50, 52) },
-        { label: "Q6", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(54, 56, 16) },
+        { label: "Section A", instruction: "Answer all (max 50 words)", marks: "2 × 8 = 16", ids: ids(20, 23, 25, 26, 28, 30, 32, 35) },
+        { label: "Q2", instruction: "Answer any two", marks: "6 × 2 = 12", ids: ids(16, 17, 39) },
+        { label: "Q3", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(40, 43, 18) },
+        { label: "Q4", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(52, 53, 48) },
+        { label: "Q5", instruction: "Answer any two", marks: "7 × 2 = 14", ids: ids(56, 47, 37) },
       ],
     },
   ],

@@ -895,3 +895,72 @@ export function Tradeoff() {
     </Fig>
   );
 }
+
+/** Call tree of A(n) { if (n >= 1) { A(n − 1); print n; A(n − 1); } } for n = 3 (End-sem June 2026 Q3(b)). */
+type CNode = { id: number; n: number; d: number; x: number; kids: number[]; parent: number };
+export function CallTreeA() {
+  const N = 3;
+  const nodes: CNode[] = [];
+  let leaf = 0;
+  const build = (n: number, d: number, parent: number): number => {
+    const id = nodes.length;
+    nodes.push({ id, n, d, x: 0, kids: [], parent });
+    if (n >= 1) nodes[id]!.kids = [build(n - 1, d + 1, id), build(n - 1, d + 1, id)];
+    nodes[id]!.x = n >= 1 ? (nodes[nodes[id]!.kids[0]!]!.x + nodes[nodes[id]!.kids[1]!]!.x) / 2 : leaf++;
+    return id;
+  };
+  build(N, 0, -1);
+  type Ev = { at: number; print?: number };
+  const ev: Ev[] = [];
+  const run = (id: number) => {
+    const c = nodes[id]!;
+    ev.push({ at: id });
+    if (c.n >= 1) {
+      run(c.kids[0]!);
+      ev.push({ at: id, print: c.n });
+      run(c.kids[1]!);
+    }
+  };
+  run(0);
+  const [p, ref] = usePlayer(ev.length + 1, { ms: 900, start: "start" });
+  const done = p.i === ev.length;
+  const upto = ev.slice(0, Math.min(p.i + 1, ev.length));
+  const cur = done ? -1 : ev[p.i]!.at;
+  const stack: number[] = [];
+  for (let k = cur; k >= 0; k = nodes[k]!.parent) stack.unshift(k);
+  const seen = new Set(upto.map((e) => e.at));
+  const out = upto.filter((e) => e.print !== undefined).map((e) => e.print);
+  const calls = new Set(upto.filter((e) => e.print === undefined).map((e) => e.at)).size;
+  const W = 500;
+  const sx = (x: number) => 30 + (x / (leaf - 1)) * (W - 60);
+  const sy = (d: number) => 22 + d * 50;
+  return (
+    <Fig title="Recursion tree of A(3): A(n − 1); print n; A(n − 1)" hint="Each call with n ≥ 1 makes TWO calls on n − 1, so T(n) = 2T(n − 1) + c = O(2ⁿ): 2ⁿ⁺¹ − 1 calls in all (15 for n = 3) and 2ⁿ − 1 prints (7). Only one root-to-leaf path is on the stack at any time, so the space is the depth n + 1 = O(n).">
+      <div ref={ref}>
+        <svg viewBox={`0 0 ${W} ${sy(N) + 22}`} className="w-full" role="img" aria-label="Binary call tree of A(3)">
+          {nodes.map((c) =>
+            c.kids.map((k) => <line key={`${c.id}-${k}`} x1={sx(c.x)} y1={sy(c.d)} x2={sx(nodes[k]!.x)} y2={sy(nodes[k]!.d)} stroke={stack.includes(k) ? "var(--ds-accent)" : AX} strokeWidth={stack.includes(k) ? 3 : 1.5} opacity={seen.has(k) ? 1 : 0.35} />),
+          )}
+          {nodes.map((c) => {
+            const on = stack.includes(c.id);
+            return (
+              <g key={c.id} opacity={seen.has(c.id) || done ? 1 : 0.35}>
+                <rect x={sx(c.x) - 22} y={sy(c.d) - 12} width={44} height={24} rx={6} fill={c.id === cur ? "var(--ds-hue-orange)" : on ? "var(--ds-accent)" : seen.has(c.id) ? "var(--ds-bg-muted)" : "var(--ds-bg-elevated)"} stroke={AX} strokeWidth={1.5} />
+                <text x={sx(c.x)} y={sy(c.d) + 4} textAnchor="middle" {...T} fontSize={11} fill={on ? "white" : "currentColor"}>
+                  A({c.n})
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Stat label="Output" value={out.join(" ") || "–"} tone="accent" />
+          <Stat label="Calls so far" value={done ? 15 : calls} />
+          <Stat label="Stack depth now" value={stack.length} />
+          <Stat label="Max depth" value="n + 1 = 4" />
+        </div>
+        <Controls p={p}>{done ? "Done: output 1 2 1 3 1 2 1 (2ⁿ − 1 = 7 prints), 2ⁿ⁺¹ − 1 = 15 calls → time O(2ⁿ); deepest stack = 4 frames → space O(n)." : ev[p.i]!.print !== undefined ? `A(${ev[p.i]!.print}) prints ${ev[p.i]!.print}, then makes its second call A(${ev[p.i]!.print! - 1}).` : nodes[cur]!.n === 0 ? "A(0): n ≥ 1 is false, so it returns at once (base case)." : `Call A(${nodes[cur]!.n}): push a frame, then call A(${nodes[cur]!.n - 1}) first.`}</Controls>
+      </div>
+    </Fig>
+  );
+}

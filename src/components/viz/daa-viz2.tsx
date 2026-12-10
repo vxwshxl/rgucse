@@ -2,10 +2,10 @@
 
 // Design & Analysis of Algorithms visuals, part 2: DP tables, greedy, graphs, backtracking,
 // branch & bound, TSP, Strassen and complexity classes. Numbers come from ./daa-algo.
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId, useState, type ReactElement } from "react";
 import { cn } from "@/lib/utils";
 import { AX, Note, Stat, T } from "./dc-kit";
-import { assignCost, bellmanFord, bfs, dfs, dijkstra, EX, floyd, fractionalKnapsack, huffman, INF, jobSequence, knapsack01, lcs, mcm, nQueens, permutations, show, type Edge } from "./daa-algo";
+import { assignCost, bellmanFord, bfs, dfs, dijkstra, EX, floyd, fractionalKnapsack, huffman, INF, jobSequence, knapsack01, lcs, mcm, nQueens, permutations, show, tspApprox, type Edge } from "./daa-algo";
 import { Controls, Fig, MiniTable, pc, Seg, usePlayer } from "./kit";
 
 /* ============================================================ graph drawing */
@@ -106,19 +106,56 @@ const BF_POS: GNode[] = [
   { id: 7, x: 400, y: 120 },
 ];
 
+const BFP_POS: GNode[] = [
+  { id: 1, x: 40, y: 125 },
+  { id: 2, x: 170, y: 40 },
+  { id: 3, x: 170, y: 210, low: true },
+  { id: 4, x: 360, y: 40 },
+  { id: 5, x: 360, y: 210, low: true },
+];
+
+const BF_SETS = {
+  p: { n: 5, edges: EX.bfP, pos: BFP_POS, h: 245, title: "Bellman-Ford on the PYQ graph, source s = 1" },
+  c: { n: 7, edges: EX.bf, pos: BF_POS, h: 240, title: "Bellman-Ford from source 1 (negative edges allowed)" },
+};
+
 export function BellmanPlayer() {
-  const { rounds } = bellmanFord(7, EX.bf, 1);
-  const all = [[INF, 0, INF, INF, INF, INF, INF, INF], ...rounds];
-  const [p, ref] = usePlayer(all.length, { ms: 1700, start: "start" });
-  const d = all[p.i]!;
+  const [m, setM] = useState<"p" | "c">("p");
+  const G = BF_SETS[m];
   return (
-    <Fig title="Bellman-Ford from source 1 (negative edges allowed)" hint="Relax EVERY edge, in a fixed order, |V| − 1 times. Edge order: (1,2), (1,3), (1,4), (2,5), (3,2), (3,5), (4,3), (4,6), (5,7), (6,7). Stop early when a round changes nothing. A further change after |V| − 1 rounds means a negative cycle.">
-      <div ref={ref}>
-        <Graph uid="bf" label="Graph with negative edges" w={440} h={240} nodes={BF_POS} edges={EX.bf.map((e) => ({ u: e[0], v: e[1], w: e[2], bad: e[2] < 0 }))} badge={(id) => show(d[id as number]!)} fill={(id) => (id === 1 ? "var(--ds-hue-green)" : undefined)} />
-        <MiniTable head={["Round", "1", "2", "3", "4", "5", "6", "7"]} rows={all.slice(0, p.i + 1).map((r, k) => [k === 0 ? "init" : k, ...r.slice(1).map(show)])} hi={p.i} />
-        <Controls p={p}>{p.i === 0 ? "d[1] = 0, all others ∞." : p.i === all.length - 1 ? `Round ${p.i}: nothing changed, so stop. Final distances 0, 1, 3, 5, 0, 4, 3.` : `Round ${p.i}: relax all 10 edges in order (e.g. d[2] = min(d[2], d[3] + (−2))).`}</Controls>
-      </div>
+    <Fig title={G.title} hint="Relax EVERY edge, in a fixed order, |V| − 1 times: if d[u] + w(u, v) < d[v] then d[v] = d[u] + w(u, v). Stop early when a round changes nothing. A further change after |V| − 1 rounds means a negative-weight cycle.">
+      <Seg value={m} onChange={setM} label="Graph" options={[{ v: "p", l: "PYQ graph (5 vertices)" }, { v: "c", l: "Class graph (7 vertices)" }]} />
+      <BfRun key={m} {...G} />
     </Fig>
+  );
+}
+
+function BfRun({ n, edges, pos, h }: { n: number; edges: Edge[]; pos: GNode[]; h: number }) {
+  const { rounds, log } = bellmanFord(n, edges, 1);
+  const init = [INF, 0, ...Array(n - 1).fill(INF)];
+  const all = [init, ...rounds];
+  const [p, ref] = usePlayer(all.length, { ms: 2600, start: "start" });
+  const d = all[p.i]!;
+  const steps = p.i > 0 ? log[p.i - 1]! : [];
+  const order = edges.map((e) => `(${e[0]},${e[1]})`).join(", ");
+  const last = p.i === all.length - 1;
+  return (
+    <div ref={ref}>
+      <Graph uid={`bf${n}`} label="Weighted directed graph with negative edges" w={440} h={h} nodes={pos} edges={edges.map((e) => ({ u: e[0], v: e[1], w: e[2], bad: e[2] < 0, on: steps.some((x) => x.changed && x.x === e[0] && x.y === e[1]) }))} badge={(id) => show(d[id as number]!)} fill={(id) => (id === 1 ? "var(--ds-hue-green)" : undefined)} />
+      <p className="mb-2 font-mono text-xs font-bold text-secondary-fg">Edge order: {order}</p>
+      <MiniTable head={["Round", ...Array.from({ length: n }, (_, k) => `d[${k + 1}]`)]} rows={all.slice(0, p.i + 1).map((r, k) => [k === 0 ? "init" : k, ...r.slice(1).map(show)])} hi={p.i} />
+      {p.i > 0 && (
+        <ul className="mt-2 grid gap-1 font-mono text-xs font-bold sm:grid-cols-2">
+          {steps.map((x, k) => (
+            <li key={k} className={cn("rounded-md px-2 py-1", x.changed ? "bg-accent-subtle text-fg" : "bg-subtle text-secondary-fg")}>
+              ({x.x},{x.y}): {x.dx === INF ? `d[${x.x}] = ∞, skip` : `d[${x.y}] = min(${show(x.old)}, ${x.dx} + (${x.w})) = ${x.nw}`}
+              {x.changed ? " ✓" : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Controls p={p}>{p.i === 0 ? "Initialise: d[s] = d[1] = 0, every other d = ∞." : last && steps.every((x) => !x.changed) ? `Round ${p.i}: no edge relaxes, so stop. Final distances: ${d.slice(1).map((v, k) => `d[${k + 1}] = ${show(v)}`).join(", ")}.` : `Round ${p.i}: relax all ${edges.length} edges in order; ${steps.filter((x) => x.changed).length} of them improve a distance (✓).`}</Controls>
+    </div>
   );
 }
 
@@ -242,11 +279,11 @@ function TravRun({ m }: { m: "bfs" | "dfs" }) {
 /* ============================================================ DP tables */
 
 export function McmPlayer() {
-  const [m, setM] = useState<"a" | "b">("a");
+  const [m, setM] = useState<"p" | "a" | "b">("p");
   return (
     <Fig title="Matrix chain multiplication (DP)" hint="m[i, j] = min over i ≤ k < j of { m[i, k] + m[k+1, j] + pᵢ₋₁·pₖ·pⱼ }, with m[i, i] = 0. Fill diagonal by diagonal (chain length 2, 3, 4); s[i, j] records the best k, which gives the brackets. O(n³) time, O(n²) space.">
-      <Seg value={m} onChange={setM} label="Example" options={[{ v: "a", l: "30×1, 1×40, 40×10, 10×25" }, { v: "b", l: "⟨15, 10, 25, 5, 10⟩" }]} />
-      <McmRun key={m} p={m === "a" ? EX.mcmA : EX.mcmB} />
+      <Seg value={m} onChange={setM} label="Example" options={[{ v: "p", l: "PYQ: 5×4, 4×6, 6×2, 2×7" }, { v: "a", l: "30×1, 1×40, 40×10, 10×25" }, { v: "b", l: "⟨15, 10, 25, 5, 10⟩" }]} />
+      <McmRun key={m} p={m === "p" ? EX.mcmP : m === "a" ? EX.mcmA : EX.mcmB} />
     </Fig>
   );
 }
@@ -305,16 +342,25 @@ function McmRun({ p: dims }: { p: number[] }) {
 }
 
 export function LcsPlayer() {
-  const X = EX.lcsX;
-  const Y = EX.lcsY;
+  const [m, setM] = useState<"p" | "c">("p");
+  const [X, Y] = m === "p" ? [EX.lcsPX, EX.lcsPY] : [EX.lcsX, EX.lcsY];
+  return (
+    <Fig title={`Longest common subsequence: X = ${X}, Y = ${Y}`} hint="c[i, j] = 0 if i = 0 or j = 0; c[i−1, j−1] + 1 (↖) if xᵢ = yⱼ; else max(c[i−1, j] (↑), c[i, j−1] (←)). Trace back from c[m, n] following the arrows; every ↖ is a letter of the LCS. Time O(mn).">
+      <Seg value={m} onChange={setM} label="Example" options={[{ v: "p", l: "PYQ: phillipines / phillips" }, { v: "c", l: "ABCBDAB / BDCABA" }]} />
+      <LcsRun key={m} X={X} Y={Y} />
+    </Fig>
+  );
+}
+
+function LcsRun({ X, Y }: { X: string; Y: string }) {
   const r = lcs(X, Y);
   const [p, ref] = usePlayer(X.length + 2, { ms: 1300, start: "start" });
   const rowsShown = Math.min(p.i, X.length);
   const trace = p.i === X.length + 1;
   const onPath = (i: number, j: number) => trace && r.path.some(([a, b]) => a === i && b === j);
   return (
-    <Fig title="Longest common subsequence: X = ABCBDAB, Y = BDCABA" hint="c[i, j] = 0 if i = 0 or j = 0; c[i−1, j−1] + 1 (↖) if xᵢ = yⱼ; else max(c[i−1, j] (↑), c[i, j−1] (←)). Trace back from c[m, n] following the arrows; every ↖ is a letter of the LCS. Time O(mn).">
-      <div ref={ref} className="overflow-x-auto">
+    <div ref={ref}>
+      <div className="overflow-x-auto">
         <div className="grid w-fit gap-0.5 font-mono text-xs font-extrabold tabular-nums" style={{ gridTemplateColumns: `repeat(${Y.length + 2}, 2.25rem)` }}>
           <span />
           <span className="grid h-8 place-items-center text-secondary-fg">yⱼ</span>
@@ -345,8 +391,8 @@ export function LcsPlayer() {
           ))}
         </div>
       </div>
-      <Controls p={p}>{p.i === 0 ? "Row 0 and column 0 are 0: the LCS with an empty sequence is empty." : trace ? `Trace back from c[7, 6] = ${r.len}: the ↖ cells spell the LCS = ${r.seq} (length ${r.len}).` : `Row ${p.i} (x = ${X[p.i - 1]}): where it matches yⱼ take diagonal + 1 (↖), otherwise copy the larger of up (↑) and left (←).`}</Controls>
-    </Fig>
+      <Controls p={p}>{p.i === 0 ? "Row 0 and column 0 are 0: the LCS with an empty sequence is empty." : trace ? `Trace back from c[${X.length}, ${Y.length}] = ${r.len}: the ↖ cells spell the LCS = ${r.seq} (length ${r.len}).` : `Row ${p.i} (x = ${X[p.i - 1]}): where it matches yⱼ take diagonal + 1 (↖), otherwise copy the larger of up (↑) and left (←).`}</Controls>
+    </div>
   );
 }
 
@@ -461,8 +507,19 @@ export function KnapChoice() {
 /* ============================================================ greedy: Huffman, job sequencing */
 
 export function HuffmanTree() {
-  const H = huffman(EX.huff);
-  const nLeaves = EX.huff.length;
+  const [m, setM] = useState<"p" | "c">("p");
+  const sym = m === "p" ? EX.huffP : EX.huff;
+  return (
+    <Fig title={`Huffman coding: ${sym.map((x) => `${x.s} ${x.f}`).join(", ")}`} hint="Greedy: repeatedly join the two LEAST-frequent nodes into a new node whose frequency is their sum (|C| − 1 merges with a min-priority queue → O(n log n)). Left edge = 0, right edge = 1. Frequent characters get short codes and no code is a prefix of another.">
+      <Seg value={m} onChange={setM} label="Example" options={[{ v: "p", l: "PYQ: A 24, B 12, C 10, D 8, E 8" }, { v: "c", l: "A 25, B 15, C 10, D 5, E 20, F 13" }]} />
+      <HuffRun key={m} sym={sym} />
+    </Fig>
+  );
+}
+
+function HuffRun({ sym }: { sym: { s: string; f: number }[] }) {
+  const H = huffman(sym);
+  const nLeaves = sym.length;
   const pos = new Map<number, { x: number; d: number }>();
   let leaf = 0;
   const place = (id: number, d: number): number => {
@@ -483,9 +540,11 @@ export function HuffmanTree() {
   const W = 500;
   const sx = (x: number) => 30 + (x / (nLeaves - 1)) * (W - 60);
   const sy = (d: number) => 24 + d * 52;
+  const depth = Math.max(...[...pos.values()].map((v) => v.d));
+  const fixedLen = Math.ceil(Math.log2(nLeaves));
+  const sorted = [...sym].sort((a, b) => a.f - b.f).map((x) => `${x.s} ${x.f}`).join(", ");
   return (
-    <Fig title="Huffman coding: A 25, B 15, C 10, D 5, E 20, F 13" hint="Greedy: repeatedly join the two LEAST-frequent nodes into a new node whose frequency is their sum (|C| − 1 merges with a min-priority queue → O(n log n)). Left edge = 0, right edge = 1. Frequent characters get short codes and no code is a prefix of another.">
-      <div ref={ref}>
+    <div ref={ref}>
         <div className="mb-2 flex flex-wrap gap-1">
           {pool.map((id, k) => (
             <span key={id} className="rounded-lg px-2 py-0.5 font-mono text-xs font-extrabold text-white" style={{ background: pc(k) }}>
@@ -493,7 +552,7 @@ export function HuffmanTree() {
             </span>
           ))}
         </div>
-        <svg viewBox={`0 0 ${W} ${sy(3) + 44}`} className="w-full" role="img" aria-label="Huffman tree">
+        <svg viewBox={`0 0 ${W} ${sy(depth) + 44}`} className="w-full" role="img" aria-label="Huffman tree">
           {H.nodes.map((n) =>
             n.left === undefined || !made(n.id)
               ? null
@@ -525,14 +584,13 @@ export function HuffmanTree() {
             );
           })}
         </svg>
-        <Controls p={p}>{p.i === 0 ? "Sort by frequency: D 5, C 10, F 13, B 15, E 20, A 25." : final ? `Codes: ${Object.entries(H.codes).map(([k, v]) => `${k} = ${v}`).join(", ")}. Encoded length = Σ f × code length = ${H.bits} bits (fixed 3-bit code: 88 × 3 = 264 bits).` : (() => { const m = H.merges[p.i - 1]!; return `Join the two smallest, ${H.nodes[m.l]!.label} ${H.nodes[m.l]!.f} + ${H.nodes[m.r]!.label} ${H.nodes[m.r]!.f} = ${H.nodes[m.z]!.f}.`; })()}</Controls>
+        <Controls p={p}>{p.i === 0 ? `Sort by frequency: ${sorted}.` : final ? `Codes: ${Object.entries(H.codes).map(([k, v]) => `${k} = ${v}`).join(", ")}. Encoded length = Σ f × code length = ${H.bits} bits (fixed ${fixedLen}-bit code: ${H.total} × ${fixedLen} = ${H.total * fixedLen} bits).` : (() => { const m = H.merges[p.i - 1]!; return `Join the two smallest, ${H.nodes[m.l]!.label} ${H.nodes[m.l]!.f} + ${H.nodes[m.r]!.label} ${H.nodes[m.r]!.f} = ${H.nodes[m.z]!.f}.`; })()}</Controls>
         {final && (
           <div className="mt-2">
-            <MiniTable head={["Char", "Freq", "Code", "Bits", "f × bits"]} rows={EX.huff.map((x) => [x.s, x.f, H.codes[x.s]!, H.codes[x.s]!.length, x.f * H.codes[x.s]!.length])} foot={["Total", 88, "", "", H.bits]} />
+            <MiniTable head={["Char", "Freq", "Code", "Bits", "f × bits"]} rows={sym.map((x) => [x.s, x.f, H.codes[x.s]!, H.codes[x.s]!.length, x.f * H.codes[x.s]!.length])} foot={["Total", H.total, "", "", H.bits]} />
           </div>
         )}
-      </div>
-    </Fig>
+    </div>
   );
 }
 
@@ -818,3 +876,74 @@ export function PnpVenn() {
   );
 }
 
+/** MST-based 2-approximation for metric TSP. */
+const TA_POS = [
+  { x: 210, y: 28 },
+  { x: 390, y: 105 },
+  { x: 30, y: 105 },
+  { x: 320, y: 225 },
+  { x: 100, y: 225 },
+];
+export function TspApprox() {
+  const W = EX.tspA;
+  const R = tspApprox(W);
+  const N = "ABCDE";
+  const nm = (k: number) => N[k]!;
+  const steps = [
+    "Step 0: complete weighted graph on 5 cities that obeys the triangle inequality, c(u, w) ≤ c(u, v) + c(v, w).",
+    ...R.mst.map(([u, v, w], k) => `Step 1 (Prim's MST from A), edge ${k + 1}: cheapest edge leaving the tree is ${nm(u)}–${nm(v)} = ${w}.`),
+    `Step 2: walk the MST in preorder (DFS from A): ${R.pre.map(nm).join(" → ")}. The full walk ${R.walk.map(nm).join(" ")} costs 2 × ${R.mstW} = ${R.walkW}.`,
+    `Step 3: skip repeated cities (shortcuts never cost more, by the triangle inequality) → tour ${R.tour.map(nm).join(" → ")} = ${R.cost}.`,
+    `Check: optimum tour ${R.opt.map(nm).join(" → ")} = ${R.optCost}. Approx ${R.cost} ≤ 2 × MST = ${2 * R.mstW} ≤ 2 × OPT = ${2 * R.optCost}.`,
+  ];
+  const [p, ref] = usePlayer(steps.length, { ms: 2200, start: "start" });
+  const nM = Math.max(0, Math.min(R.mst.length, p.i));
+  const tourOn = p.i >= R.mst.length + 2;
+  const optOn = p.i === steps.length - 1;
+  const inE = (t: number[], a: number, b: number) => t.some((x, k) => k > 0 && ((t[k - 1] === a && x === b) || (t[k - 1] === b && x === a)));
+  const lines: ReactElement[] = [];
+  for (let a = 0; a < 5; a++)
+    for (let b = a + 1; b < 5; b++) {
+      const mst = R.mst.slice(0, nM).some(([u, v]) => (u === a && v === b) || (u === b && v === a));
+      const tour = tourOn && inE(R.tour, a, b);
+      const opt = optOn && inE(R.opt, a, b);
+      const P = TA_POS[a]!;
+      const Q = TA_POS[b]!;
+      const col = tour ? "var(--ds-accent)" : mst ? "var(--ds-hue-green)" : AX;
+      lines.push(
+        <g key={`${a}${b}`}>
+          {opt && <line x1={P.x} y1={P.y} x2={Q.x} y2={Q.y} stroke="var(--ds-hue-blue)" strokeWidth={9} opacity={0.35} />}
+          <line x1={P.x} y1={P.y} x2={Q.x} y2={Q.y} stroke={col} strokeWidth={tour || mst ? 3.5 : 1.2} strokeDasharray={tour && !inE(R.walk, a, b) ? "7 4" : undefined} opacity={tour || mst ? 1 : 0.5} />
+          <text x={(P.x + Q.x) / 2 + (P.y === Q.y ? 0 : 8)} y={(P.y + Q.y) / 2 + (P.y === Q.y ? -7 : 4)} textAnchor="middle" {...T} fontSize={12} fill={tour ? "var(--ds-accent)" : mst ? "var(--ds-hue-green)" : "currentColor"} opacity={tour || mst ? 1 : 0.6}>
+            {W[a]![b]}
+          </text>
+        </g>,
+      );
+    }
+  return (
+    <Fig title="Approximation algorithm for TSP (MST + preorder walk)" hint="APPROX-TSP-TOUR(G, c): 1) pick a root r; 2) build a minimum spanning tree T with Prim's algorithm; 3) list the vertices in preorder of T; 4) visit them in that order and return to r. For costs that satisfy the triangle inequality the tour is at most 2 × optimal. Prim with a matrix is O(V²), the walk O(V), so O(V²) overall.">
+      <div ref={ref}>
+        <div className="grid items-center gap-3 sm:grid-cols-[1.3fr_1fr]">
+          <svg viewBox="0 0 420 250" className="w-full" role="img" aria-label="Five cities, MST and approximate tour">
+            {lines}
+            {TA_POS.map((P, k) => (
+              <g key={k}>
+                <circle cx={P.x} cy={P.y} r={15} fill={k === 0 ? "var(--ds-hue-green)" : "var(--ds-bg-elevated)"} stroke={AX} strokeWidth={2} />
+                <text x={P.x} y={P.y + 4} textAnchor="middle" {...T} fontSize={12} fill={k === 0 ? "white" : "currentColor"}>
+                  {nm(k)}
+                </text>
+              </g>
+            ))}
+          </svg>
+          <MiniTable head={["", ...N.split("")]} rows={W.map((r, i) => [nm(i), ...r.map((x) => (x === 0 ? "–" : x))])} />
+        </div>
+        <Controls p={p}>{steps[p.i]}</Controls>
+        {optOn && (
+          <div className="mt-2">
+            <MiniTable head={["", "Tour", "Cost"]} rows={[["MST (Prim)", R.mst.map(([u, v]) => `${nm(u)}${nm(v)}`).join(", "), R.mstW], ["Approx tour", R.tour.map(nm).join(" → "), R.cost], ["Optimal tour", R.opt.map(nm).join(" → "), R.optCost]]} />
+          </div>
+        )}
+      </div>
+    </Fig>
+  );
+}
