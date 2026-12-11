@@ -14,6 +14,8 @@ export type Answer = {
   points?: [string, string][];
   /** Plain bullet points (short answers). */
   list?: string[];
+  /** Code or pseudo code to copy as written: [caption, code with real line breaks and indentation]. */
+  code?: [string, string][];
   /** A flow to draw as boxes and arrows. */
   flow?: string[];
   table?: { head: string[]; rows: string[][] };

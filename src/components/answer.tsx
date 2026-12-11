@@ -4,6 +4,19 @@ import { Visual } from "./viz";
 import type { Answer } from "@/data/types";
 import { cn } from "@/lib/utils";
 
+/** Pseudo code / C code exactly as it should be written: monospaced, indentation kept, scrolls sideways on phones. */
+export function CodeBlocks({ code }: { code?: [string, string][] }) {
+  if (!code?.length) return null;
+  return code.map(([title, text]) => (
+    <figure key={title} aria-label={title}>
+      <figcaption className="mb-1 text-[11px] font-extrabold uppercase tracking-widest text-secondary-fg">{title}</figcaption>
+      <pre className="overflow-x-auto rounded-lg border-2 border-border bg-muted px-4 py-3 font-mono text-[13px] font-semibold leading-relaxed">
+        <code>{text}</code>
+      </pre>
+    </figure>
+  ));
+}
+
 /** An answer laid out the way it should go in the answer script: definition, points, diagram, conclusion. */
 export function AnswerView({ a, compact }: { a: Answer; compact?: boolean }) {
   return (
@@ -23,6 +36,8 @@ export function AnswerView({ a, compact }: { a: Answer; compact?: boolean }) {
           <Rich text={a.intro} />
         </p>
       )}
+
+      <CodeBlocks code={a.code} />
 
       {a.visual && <Visual id={a.visual} />}
 

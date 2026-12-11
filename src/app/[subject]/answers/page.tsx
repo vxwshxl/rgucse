@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CodeBlocks } from "@/components/answer";
 import { PrintButton } from "@/components/print-button";
 import { MarksBadge, PyqChip } from "@/components/question-card";
 import { Rich } from "@/components/rich";
@@ -91,6 +92,7 @@ function Short({ a }: { a: Answer }) {
           ))}
         </ul>
       )}
+      <CodeBlocks code={a.code} />
       {a.table && <AnswerTable t={a.table} />}
       {a.visual && <Visual id={a.visual} />}
     </div>
@@ -109,6 +111,7 @@ function Long({ a }: { a: Answer }) {
           <Rich text={a.intro} />
         </p>
       )}
+      <CodeBlocks code={a.code} />
       {a.visual && <Visual id={a.visual} />}
       {a.flow && (
         <p className="text-sm font-extrabold text-primary">
